@@ -23,6 +23,16 @@
 | **지원 방법 안내** | |
 | ![지원 방법 안내](docs/screenshots/how_to_apply.png) | |
 
+### 마이페이지 (로그인 후, 예시 계정으로 촬영)
+
+| 내 프로필 (단계별 입력, 완성도) | 포트폴리오 |
+|---|---|
+| ![내 프로필](docs/screenshots/mypage_profile.png) | ![포트폴리오](docs/screenshots/mypage_portfolio.png) |
+| **지원 내역** | **지원서 상세 (PDF 미리보기, 제출 방법)** |
+| ![지원 내역](docs/screenshots/mypage_applications.png) | ![지원서 상세](docs/screenshots/mypage_application_detail.png) |
+| **관심 에이전시** | **계정 설정 (프로필 삭제, 회원탈퇴)** |
+| ![관심 에이전시](docs/screenshots/mypage_saved.png) | ![계정 설정](docs/screenshots/mypage_account.png) |
+
 ---
 
 ## 1. 빠른 실행 (Windows 기준, 약 10분)
