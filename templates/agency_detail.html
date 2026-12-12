@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ agency.agency_name }} | MODELLOVIA{% endblock %}
+{% block content %}
+<section class="wrap detail">
+  <a class="back-link" href="{{ url_for('agencies') }}">{{ t('back_agencies') }}</a>
+  <h1 class="display detail-title">{{ agency.agency_name }}</h1>
+
+  <div class="split">
+    <div class="detail-main">
+      <div>
+        <p class="eyebrow">{{ t('about') }}</p>
+        <p class="lead">{{ tv(agency.description) or t('no_description') }}</p>
+      </div>
+
+      <div class="models-block">
+        <p class="eyebrow">{{ t('agency_models', n=models|length) }}</p>
+        {% if models %}
+        <div class="model-grid">
+          {% for model in models %}
+          <a class="model-card" href="{{ url_for('model_detail', model_id=model.model_id) }}">
+            {% if model.profile_image and model.image_verified %}
+            <img class="model-photo" src="{{ model.profile_image if model.profile_image.startswith(('http', '/')) else url_for('static', filename=model.profile_image) }}" alt="{{ t('photo_alt', name=mname(model)) }}" onerror="this.parentNode.querySelectorAll('[data-photo-fallback]').forEach(function (e) { e.hidden = false; }); this.remove();">
+            <div class="ph model-photo" role="img" aria-label="{{ t('photo_slot', name=mname(model)) }}" data-photo-fallback hidden><span class="ph-person"></span></div>
+            {% else %}
+            <div class="ph model-photo" role="img" aria-label="{{ t('photo_slot', name=mname(model)) }}"><span class="ph-person"></span></div>
+            {% endif %}
+            <h3>{{ mname(model) or t('name_check') }}</h3>
+            <p>{{ tv(model.gender) or t('not_listed') }}{% if model.height %} · {{ model.height }}cm{% endif %}</p>
+            {% if model.affiliation_status != 'current' %}<p>{{ t('aff_past') if model.affiliation_status == 'past' else t('aff_unverified') }}</p>{% endif %}
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted">{{ t('no_models_yet') }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <aside class="info-card">
+      <h2>{{ t('agency_info') }}</h2>
+      <dl class="info-list">
+        <dt>{{ t('location') }}</dt><dd>{{ tv(agency.location) }}</dd>
+        <dt>{{ t('address') }}</dt><dd>{{ tv(agency.address) or t('unregistered') }}</dd>
+        <dt>{{ t('specialty') }}</dt><dd>{{ tv(agency.specialty) }}</dd>
+        <dt>{{ t('email') }}</dt><dd>{% if agency.contact_email %}<a href="mailto:{{ agency.contact_email }}">{{ agency.contact_email }}</a>{% else %}{{ t('unregistered') }}{% endif %}</dd>
+        <dt>{{ t('website') }}</dt><dd>{% if agency.website %}<a href="{{ agency.website }}" target="_blank" rel="noopener noreferrer">{{ agency.website }}</a>{% else %}{{ t('unregistered') }}{% endif %}</dd>
+        <dt>{{ t('contact_page') }}</dt><dd>{% if agency.contact_url %}<a href="{{ agency.contact_url }}" target="_blank" rel="noopener noreferrer">{{ agency.contact_url }}</a>{% else %}{{ t('unregistered') }}{% endif %}</dd>
+      </dl>
+    </aside>
+  </div>
+</section>
+{% endblock %}

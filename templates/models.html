@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{{ t('title_models') }}{% endblock %}
+{% block content %}
+<div class="mx-page">
+  <section class="mx-hero">
+    <img class="mx-hero-img" src="{{ url_for('static', filename='images/card-apply.jpg') }}" alt="" width="1200" height="1800">
+    <div class="mx-hero-text">
+      <a class="mx-back" href="{{ url_for('models_list') }}">{{ t('back_feed') }}</a>
+      <p class="lux-kicker">KOREA FASHION MODEL PLATFORM</p>
+      <h1 class="mx-title">MODEL<span>S</span></h1>
+      <p class="mx-copy">{{ t('models_copy_1') }}<br>{{ t('models_copy_2') }}</p>
+    </div>
+  </section>
+
+  <form class="mx-filters" method="get" action="{{ url_for('models_list') }}">
+    <input type="hidden" name="all" value="1">
+    <label class="mx-search">
+      <span class="sr-only">{{ t('search_model') }}</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" name="keyword" value="{{ keyword }}" placeholder="{{ t('search_model') }}">
+    </label>
+
+    <label class="mx-select"><span class="sr-only">{{ t('gender') }}</span>
+      <select name="gender">
+        <option value="">{{ t('all_genders') }}</option>
+        {% for item in genders %}
+        <option value="{{ item }}" {% if selected_gender == item %}selected{% endif %}>{{ tv(item) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="mx-select"><span class="sr-only">{{ t('height') }}</span>
+      <select name="height">
+        <option value="">{{ t('all_heights') }}</option>
+        {% for value, label_key, low, high in height_ranges %}
+        <option value="{{ value }}" {% if selected_height == value %}selected{% endif %}>{{ t(label_key) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    {# shortcut: model 테이블에 스타일 컬럼이 없어 선택지 없음, 컬럼이 생기면 다른 필터처럼 연결 #}
+    <label class="mx-select"><span class="sr-only">{{ t('style') }}</span>
+      <select name="style" disabled title="{{ t('no_style_data') }}">
+        <option value="">{{ t('all_styles') }}</option>
+      </select>
+    </label>
+
+    <label class="mx-select"><span class="sr-only">{{ t('agency') }}</span>
+      <select name="agency">
+        <option value="">{{ t('all_agencies') }}</option>
+        {% for agency in agencies %}
+        <option value="{{ agency.agency_id }}" {% if selected_agency == agency.agency_id|string %}selected{% endif %}>{{ agency.agency_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <button class="mx-go" type="submit">{{ t('search') }}</button>
+
+    <div class="mx-bar">
+      <p>{{ t('result_models', n=total)|safe }}</p>
+      <label class="mx-sort">{{ t('sort') }}
+        <select name="sort" onchange="this.form.submit()">
+          <option value="latest" {% if sort not in ['name', 'height'] %}selected{% endif %}>{{ t('sort_latest') }}</option>
+          <option value="name" {% if sort == 'name' %}selected{% endif %}>{{ t('sort_name') }}</option>
+          <option value="height" {% if sort == 'height' %}selected{% endif %}>{{ t('sort_height') }}</option>
+        </select>
+      </label>
+    </div>
+  </form>
+
+  {% if models %}
+  <div class="mx-grid">
+    {% for model in models %}
+    {% set name = mname(model) %}
+    {% set parts = name.split() %}
+    <article class="mx-card">
+      <a class="mx-link" href="{{ url_for('model_detail', model_id=model.model_id) }}">
+        <span class="mx-photo">
+          {% if model.profile_image and model.image_verified %}
+          <img src="{{ model.profile_image if model.profile_image.startswith(('http', '/')) else url_for('static', filename=model.profile_image) }}" alt="{{ t('photo_alt', name=name) }}" loading="lazy" onerror="this.parentNode.querySelectorAll('[data-photo-fallback]').forEach(function (e) { e.hidden = false; }); this.remove();">
+          {% endif %}
+          {% set has_photo = model.profile_image and model.image_verified %}
+          <span class="mx-ph" aria-hidden="true" data-photo-fallback {% if has_photo %}hidden{% endif %}>{% if parts|length > 1 %}{{ parts[0][0] }}{{ parts[-1][0] }}{% else %}{{ name[0] }}{% endif %}</span>
+          <span class="mx-pending" data-photo-fallback {% if has_photo %}hidden{% endif %}>{{ t('photo_pending') }}</span>
+        </span>
+        <span class="mx-info">
+          <span class="mx-name">{{ name or t('name_check') }}</span>
+          <span class="mx-agency">{{ model.agency_name }}{% if model.affiliation_status != 'current' %} <span class="mx-check">{{ t('aff_past') if model.affiliation_status == 'past' else t('aff_unverified') }}</span>{% endif %}</span>
+          {% set shown = [] %}{% set missing = [] %}
+          {% if model.height %}{% set _ = shown.append(model.height ~ ' cm') %}{% else %}{% set _ = missing.append(t('height')) %}{% endif %}
+          {% if model.gender %}{% set _ = shown.append(tv(model.gender)) %}{% else %}{% set _ = missing.append(t('gender')) %}{% endif %}
+          {% set _ = missing.append(t('style')) %}
+          <span class="mx-meta">
+            {% for item in shown %}<span>{{ item }}</span>{% endfor %}
+            <span>{{ t('not_listed_fields', fields=missing|join(t('field_sep'))) }}</span>
+            <span class="mx-arrow" aria-hidden="true">→</span>
+          </span>
+        </span>
+      </a>
+      <button class="mx-fav" type="button" data-id="{{ model.model_id }}" aria-pressed="false" aria-label="{{ t('favorite', name=name) }}">
+        <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20.5 4.2 12.9a4.8 4.8 0 0 1 6.8-6.8l1 1 1-1a4.8 4.8 0 0 1 6.8 6.8Z"/></svg>
+      </button>
+    </article>
+    {% endfor %}
+  </div>
+  {% if pages > 1 %}
+  <nav class="fd-pager" aria-label="{{ t('pager_label') }}">
+    {% if page > 1 %}<a href="{{ page_url(page - 1) }}">← {{ t('pager_prev') }}</a>{% endif %}
+    <span>{{ t('pager_pos', page=page, pages=pages) }}</span>
+    {% if page < pages %}<a href="{{ page_url(page + 1) }}">{{ t('pager_next') }} →</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="mx-empty">
+    <h2>{{ t('no_model_result') }}</h2>
+    {% if selected_gender and not gender_known %}<p class="mx-text">{{ t('gender_not_registered') }}</p>{% endif %}
+    <a class="lux-btn ghost-dark" href="{{ url_for('models_list') }}">{{ t('reset_filters') }}</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  // 즐겨찾기는 로그인 기능과 연결되기 전까지 이 브라우저에만 저장
+  (function () {
+    var key = 'modelfind-favorites', saved = [];
+    try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+    document.querySelectorAll('.mx-fav').forEach(function (btn) {
+      var id = btn.dataset.id;
+      btn.setAttribute('aria-pressed', saved.indexOf(id) > -1 ? 'true' : 'false');
+      btn.addEventListener('click', function () {
+        var on = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        saved = saved.filter(function (x) { return x !== id; });
+        if (on) saved.push(id);
+        try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {}
+      });
+    });
+  })();
+</script>
+{% endblock %}
+
+{% block credits %}
+<p class="footer-credit">{{ t('credit_models') }}</p>
+{% endblock %}

@@ -1,0 +1,51 @@
+{# MY PAGE 공통: 아이콘 · 왼쪽 사이드바 (profile / portfolio / applications / saved / account 화면이 함께 씀) #}
+{% macro icon(name) -%}
+<svg class="mp-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'edit' %}<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>
+{%- elif name == 'eye' %}<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+{%- elif name == 'doc' %}<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/>
+{%- elif name == 'heart' %}<path d="M12 20.5 4.2 12.9a4.8 4.8 0 0 1 6.8-6.8l1 1 1-1a4.8 4.8 0 0 1 6.8 6.8Z"/>
+{%- elif name == 'gear' %}<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>
+{%- elif name == 'info' %}<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>
+{%- elif name == 'check' %}<path d="m5 12.5 4.5 4.5L19 7.5"/>
+{%- elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>
+{%- elif name == 'image' %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/>
+{%- elif name == 'height' %}<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>
+{%- elif name == 'weight' %}<path d="M6 8h12l2 13H4z"/><path d="M9 8a3 3 0 0 1 6 0"/>
+{%- elif name == 'globe' %}<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+{%- elif name == 'pin' %}<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/>
+{%- elif name == 'mail' %}<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>
+{%- elif name == 'link' %}<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v6H4V6h6"/>
+{%- elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'trash' %}<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>
+{%- elif name == 'close' %}<path d="M6 6l12 12M18 6 6 18"/>
+{%- elif name == 'menu' %}<path d="M4 7h16M4 12h16M4 17h16"/>
+{%- endif %}</svg>
+{%- endmacro %}
+
+{% macro side(active) -%}
+{% set items = [('profile', url_for('profile'), 'user', t('mp_nav_profile')),
+                ('portfolio', url_for('my_portfolio_page'), 'image', t('portfolio')),
+                ('applications', url_for('my_applications'), 'doc', t('mp_nav_applied')),
+                ('saved', url_for('my_saved_agencies'), 'heart', t('mp_nav_saved')),
+                ('account', url_for('my_account'), 'gear', t('mp_nav_account'))] %}
+<aside class="mp-side" aria-label="{{ t('mp_mypage') }}">
+  <div class="mp-side-head">
+    <p class="mp-side-title">MY PAGE</p>
+    <button class="mp-side-toggle" type="button" aria-expanded="false" aria-controls="mp-side-nav">{{ icon('menu') }}<span>{{ t('mp_menu') }}</span></button>
+  </div>
+  <nav class="mp-side-nav" id="mp-side-nav">
+    {% for key, href, ico, label in items %}
+    <a href="{{ href }}" {% if key == active %}class="is-active" aria-current="page"{% endif %}>{{ icon(ico) }}{{ label }}</a>
+    {% endfor %}
+  </nav>
+</aside>
+<script>
+(function () {  // 모바일: 사이드바 메뉴 접기/펼치기
+  var side = document.currentScript.previousElementSibling, toggle = side.querySelector('.mp-side-toggle');
+  toggle.addEventListener('click', function () {
+    var open = side.classList.toggle('is-open'); toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+})();
+</script>
+{%- endmacro %}

@@ -1,0 +1,12 @@
+-- 런웨이 사진 4차 (2026-11-24): 남은 5건을 패션 매체 기사·사진 갤러리의 해당 시즌 쇼 사진으로 채움.
+-- KWK by Kay Kwok F/W 23 → Hypebae LFW FW23 컬렉션 기사 (2023-02)
+-- Fabiana Filippi S/S 23 → Design Scene MFW SS23 컬렉션 기사 (2022-09)
+-- Earthling S/S 25 → VRAI Magazine New York Men's Day SS25 기사, 'Earthling VIP' 표시 사진 (2024-09-06)
+-- PDF S/S 27 → Fashion Network 갤러리 'Spring-Summer 2027 New York'
+-- Avon Anglers S/S 27 → Fashion Network 갤러리 'Menswear Spring-Summer 2027 New York'
+
+UPDATE fashion_event SET image_path = 'https://image-cdn.hypb.st/https%3A%2F%2Fbae.hypebeast.com%2Ffiles%2F2023%2F02%2Fkwk-kay-by-kay-s.jpg?cbr=1&q=90&w=1200&h=630&fit=crop', image_source = 'https://hypebae.com/2023/2/kwk-by-kay-kwok-lfw-fw23-london-fashion-week-collection-interview', image_credit = 'Hypebae', image_official = 0, image_verified = 1 WHERE event_id = 66 AND activity_type = 'runway' AND image_verified = 0;
+UPDATE fashion_event SET image_path = 'https://www.designscene.net/wp-content/uploads/2022/09/FABIANA-FILIPPI-SS23-00.jpg', image_source = 'https://www.designscene.net/2022/09/fabiana-filippi-ss23.html', image_credit = 'Design Scene', image_official = 0, image_verified = 1 WHERE event_id = 38 AND activity_type = 'runway' AND image_verified = 0;
+UPDATE fashion_event SET image_path = 'https://i0.wp.com/www.vraimagazine.com/wp-content/uploads/2024/09/ALP_6439.jpg?resize=1280%2C1920&ssl=1', image_source = 'https://www.vraimagazine.com/new-york-mens-day-part-1-round-up/', image_credit = 'VRAI Magazine', image_official = 0, image_verified = 1 WHERE event_id = 63 AND activity_type = 'runway' AND image_verified = 0;
+UPDATE fashion_event SET image_path = 'https://media.fashionnetwork.com/cdn-cgi/image/fit=cover,width=640,height=960,format=auto/m/cc52/7523/f97a/0d60/bd58/e832/55f4/861e/a19c/b7e2/b7e2.jpg', image_source = 'https://ww.fashionnetwork.com/galeries/photos/Pdf,76218.html', image_credit = 'Fashion Network', image_official = 0, image_verified = 1 WHERE event_id = 129 AND activity_type = 'runway' AND image_verified = 0;
+UPDATE fashion_event SET image_path = 'https://media.fashionnetwork.com/cdn-cgi/image/fit=cover,width=640,height=960,format=auto/m/395b/6c85/dc0e/8ad7/1761/e99f/2a74/bdca/2cbd/f725/f725.jpg', image_source = 'https://ww.fashionnetwork.com/galeries/photos/Avon-Anglers,76136.html', image_credit = 'Fashion Network', image_official = 0, image_verified = 1 WHERE event_id = 130 AND activity_type = 'runway' AND image_verified = 0;

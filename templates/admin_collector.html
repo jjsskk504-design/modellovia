@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}패션쇼 자동 수집 관리 | MODELLOVIA{% endblock %}
+{% macro dt(v) -%}{{ v.strftime('%Y-%m-%d %H:%M') if v else '-' }}{%- endmacro %}
+{% block content %}
+<div class="mx-page ac-page">
+  <header class="ac-head">
+    <p class="lux-kicker">ADMIN</p>
+    <h1 class="ac-title">패션쇼 자동 수집</h1>
+  </header>
+
+  {% if state != 'ok' %}
+  <section class="ac-box">
+    {% if state == 'not_configured' %}
+    <h2>설정 대기</h2>
+    <p>관리자 이메일이 아직 설정되지 않아 관리자 기능이 잠겨 있습니다.</p>
+    <p>프로젝트 폴더의 <code>collector.env</code>에 <code>MODELFIND_ADMIN_EMAILS=관리자@이메일</code>을 추가하고 사이트를 다시 시작하세요.</p>
+    {% else %}
+    <h2>접근 권한 없음</h2>
+    <p>관리자로 등록된 계정만 볼 수 있습니다.</p>
+    {% endif %}
+  </section>
+  {% else %}
+
+  {% if msg %}<p class="ac-msg" role="status">{{ {'started': '수집을 시작했습니다. 1~5분 뒤 새로고침하면 결과가 보입니다.', 'approve': '사진을 승인했습니다. 사이트에 표시됩니다.', 'reject': '사진을 거절했습니다. 다음 수집 때 다시 찾습니다.'}.get(msg, '') }}</p>{% endif %}
+
+  <section class="ac-grid" aria-label="수집 요약">
+    <div class="ac-card"><span>마지막 수집</span><strong>{{ dt(last.finished_at) if last else '없음' }}</strong>
+      {% if last %}<em class="ac-st {{ last.status }}">{{ {'ok': '정상', 'partial': '일부 실패', 'error': '실패'}.get(last.status, last.status) }} · {{ '자동' if last.trigger_type == 'schedule' else '수동' }}</em>{% endif %}</div>
+    <div class="ac-card"><span>다음 자동 수집 예정</span><strong>{{ dt(next_run) }}</strong><em>{{ interval }}시간마다</em></div>
+    <div class="ac-card"><span>새로 발견된 쇼</span><strong>{{ last.new_events if last else 0 }}</strong><em>마지막 수집 · 24시간 {{ new_24h }}건 · 누적 {{ totals.collected }}건 (예정 {{ totals.scheduled }})</em></div>
+    <div class="ac-card"><span>사진 수집</span><strong>성공 {{ last.photos_found if last else 0 }} · 실패 {{ last.photos_failed if last else 0 }}</strong><em>마지막 수집 · 검토 대기 {{ totals.pending }} · 승인 {{ totals.approved }} · 사진 없음 {{ totals.no_photo }}</em></div>
+  </section>
+
+  <form class="ac-run" method="post" action="{{ url_for('admin_collector.run_now') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="mx-go" type="submit" {% if running %}disabled{% endif %}>{{ '수집 실행 중…' if running else '지금 수집 실행' }}</button>
+    <span>수집 DB: <code>{{ db_name }}</code> · YouTube: {{ '사용' if youtube_ready else '설정 대기 (API 키 없음)' }}</span>
+  </form>
+
+  <section class="ac-section">
+    <h2>출처별 수집 상태</h2>
+    <div class="ac-table-wrap"><table class="ac-table">
+      <thead><tr><th>출처</th><th>상태</th><th>방법</th><th>최근 성공</th><th>읽은 쇼</th><th>메모 / 마지막 오류</th></tr></thead>
+      <tbody>
+      {% for s in sources %}
+      <tr><td>{{ s.name }}</td>
+        <td><span class="ac-st {{ s.status }}">{{ {'ok': '정상', 'error': '오류', 'idle': '대기', 'disabled': '수집 제외', 'waiting_config': '설정 대기'}.get(s.status, s.status) }}</span></td>
+        <td>{{ s.method }}</td><td>{{ dt(s.last_success_at) }}</td><td>{{ s.found_total }}</td>
+        <td class="ac-note">{{ s.last_error or s.note or '' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="ac-section">
+    <h2>검토가 필요한 사진 <span>{{ totals.pending }}</span></h2>
+    <p class="ac-help">승인하면 해당 쇼 카드에 사진이 표시됩니다. 사용 권한이 확인된 사진만 승인하세요. 파일은 저장하지 않고 원본 주소로 표시합니다.</p>
+    {% if pending %}
+    <div class="ac-photos">
+      {% for c in pending %}
+      <article class="ac-photo">
+        <a href="{{ c.page_url or c.image_url }}" target="_blank" rel="noopener noreferrer"><img src="{{ c.image_url }}" alt="{{ c.title }} 사진 후보" loading="lazy"></a>
+        <div>
+          <h3>{{ c.title }}</h3>
+          <p>{{ c.event_date or '' }} {{ c.city or '' }} · 출처 {{ c.source_key }} · {{ c.credit or '' }}</p>
+          <p class="ac-note">일치 근거: {{ c.match_note or '-' }}</p>
+          <p class="ac-note">저작권: {{ c.rights_info or '-' }}</p>
+          <div class="ac-actions">
+            {% for act, label in [('approve', '승인'), ('reject', '거절')] %}
+            <form method="post" action="{{ url_for('admin_collector.review_photo', candidate_id=c.candidate_id, action=act) }}">
+              <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="page" value="{{ page }}">
+              <button type="submit" class="{{ 'mx-go' if act == 'approve' else 'ac-ghost' }}">{{ label }}</button>
+            </form>
+            {% endfor %}
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% if pages > 1 %}
+    <nav class="ac-pager" aria-label="검토 사진 페이지">
+      {% for p in range(1, pages + 1) %}<a href="{{ url_for('admin_collector.dashboard', page=p) }}" {% if p == page %}aria-current="page"{% endif %}>{{ p }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+    {% else %}<p class="ac-help">검토할 사진이 없습니다.</p>{% endif %}
+  </section>
+
+  <section class="ac-section">
+    <h2>최근 수집 실행</h2>
+    <div class="ac-table-wrap"><table class="ac-table">
+      <thead><tr><th>#</th><th>방식</th><th>시작</th><th>끝</th><th>결과</th><th>새 쇼</th><th>변경</th><th>사진 성공/실패</th><th>요약</th></tr></thead>
+      <tbody>
+      {% for r in runs %}
+      <tr><td>{{ r.run_id }}</td><td>{{ '자동' if r.trigger_type == 'schedule' else '수동' }}</td><td>{{ dt(r.started_at) }}</td><td>{{ dt(r.finished_at) }}</td>
+        <td><span class="ac-st {{ r.status }}">{{ {'ok': '정상', 'partial': '일부 실패', 'error': '실패', 'running': '실행 중'}.get(r.status, r.status) }}</span></td>
+        <td>{{ r.new_events }}</td><td>{{ r.updated_events }}</td><td>{{ r.photos_found }} / {{ r.photos_failed }}</td><td class="ac-note">{{ r.message or '' }}</td></tr>
+      {% else %}<tr><td colspan="9">아직 수집 기록이 없습니다.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="ac-section">
+    <h2>오류·경고 로그 <span>최근 30건</span></h2>
+    {% if logs %}
+    <ul class="ac-logs">
+      {% for l in logs %}<li><span class="ac-st {{ l.level }}">{{ '오류' if l.level == 'error' else '경고' }}</span> <time>{{ dt(l.created_at) }}</time> <b>{{ l.source_key or '전체' }}</b> {{ l.message }}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="ac-help">오류나 경고가 없습니다.</p>{% endif %}
+    <p class="ac-help">DB에 접속하지 못한 실패는 <code>logs/collector.log</code> 파일에 남습니다.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ t('title_agencies') }}{% endblock %}
+{% block content %}
+<div class="mx-page">
+  <section class="mx-hero ad-hero">
+    <img class="mx-hero-img" src="{{ url_for('static', filename='images/card-models.jpg') }}" alt="" width="1200" height="1600" style="object-position: 50% 38%;">
+    <div class="mx-hero-text">
+      <p class="lux-kicker">KOREA FASHION MODEL PLATFORM</p>
+      <h1 class="mx-title">AGENCIES<span>.</span></h1>
+      <p class="mx-copy">{{ t('dir_copy_1') }}<br>{{ t('dir_copy_2') }}</p>
+    </div>
+  </section>
+
+  <form class="mx-filters ad-filters" method="get" action="{{ url_for('agencies') }}" id="agencies">
+    <label class="mx-search">
+      <span class="sr-only">{{ t('search_agency_name') }}</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" name="keyword" value="{{ keyword }}" placeholder="{{ t('search_agency_name') }}">
+    </label>
+    <label class="mx-select"><span class="sr-only">{{ t('location') }}</span>
+      <select name="location">
+        <option value="">{{ t('all_locations') }}</option>
+        {% for item in locations %}
+        <option value="{{ item }}" {% if selected_location == item %}selected{% endif %}>{{ tv(item) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="mx-select"><span class="sr-only">{{ t('specialty') }}</span>
+      <select name="specialty">
+        <option value="">{{ t('all_specialties') }}</option>
+        {% for item in specialties %}
+        <option value="{{ item }}" {% if selected_specialty == item %}selected{% endif %}>{{ tv(item) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="mx-go ad-submit" type="submit"><span>{{ t('search_btn') }}</span><span aria-hidden="true">→</span></button>
+
+    <div class="mx-bar">
+      <h2 class="ad-total">{{ t('agency_total_count', n=agencies|length)|safe }}</h2>
+      <label class="mx-sort">{{ t('sort') }}
+        <select name="sort" onchange="this.form.submit()">
+          <option value="models" {% if sort != 'name' %}selected{% endif %}>{{ t('sort_most_models') }}</option>
+          <option value="name" {% if sort == 'name' %}selected{% endif %}>{{ t('sort_name') }}</option>
+        </select>
+      </label>
+    </div>
+  </form>
+
+  {% if agencies %}
+  <div class="ad-grid">
+    {% for agency in agencies %}
+    <a class="ad-card" href="{{ url_for('models_list', agency=agency.agency_id) }}" aria-label="{{ t('dir_open', name=aname(agency)) }}">
+      {% set logo = agency.logo_url %}
+      <span class="ad-visual {{ ('has-logo ' ~ ('is-light' if agency.logo_bg|is_light else 'is-dark')) if logo else 'v' ~ (loop.index0 % 4) }}" aria-hidden="true"{% if logo %} style="background: {{ agency.logo_bg or '#ffffff' }};"{% endif %}>
+        {% if logo %}<img class="ad-logo" src="{{ logo if logo.startswith('http') else url_for('static', filename=logo) }}" alt="" loading="lazy" onerror="var v = this.parentNode; v.className = 'ad-visual v0'; v.style.background = ''; v.querySelectorAll('[data-photo-fallback]').forEach(function (e) { e.hidden = false; }); this.remove();">{% endif %}
+        <span class="ad-mark" data-photo-fallback{% if logo %} hidden{% endif %}>{{ agency.agency_name }}</span>
+        <span class="ad-caption">{{ agency.agency_name|upper }}</span>
+      </span>
+      <span class="ad-body">
+        <span class="ad-name">{{ aname(agency) }}</span>
+        <span class="ad-count">{{ t('dir_registered') }} <strong>{{ t('dir_count', n=agency.model_count) }}</strong></span>
+        <span class="ad-desc">{{ tv(agency.description) or t('no_description') }}</span>
+        <span class="ad-go" aria-hidden="true">→</span>
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="mx-empty">
+    <h2>{{ t('no_agency_result') }}</h2>
+    <a class="lux-btn ghost-dark" href="{{ url_for('agencies') }}">{{ t('reset_filters') }}</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block credits %}
+<p class="footer-credit">{{ t('credit_directory') }}</p>
+{% endblock %}

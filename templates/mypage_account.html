@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from '_mp.html' import icon, side with context %}
+{% block title %}{{ t('mp_nav_account') }} | MODELLOVIA{% endblock %}
+{% block content %}
+<div class="mp-page is-wide">
+  {{ side('account') }}
+
+  <section class="mp-main">
+    <header class="mp-hero mp-hero-sm">
+      <p class="mp-kicker">MY PAGE</p>
+      <h1 class="mp-title">ACCOUNT</h1>
+      <p class="mp-lead">{{ t('ac_lead') }}</p>
+    </header>
+
+    {% if error %}<p class="mp-msg error" role="alert">{{ error }}</p>{% endif %}
+    {% if success %}<p class="mp-msg success" role="status">{{ success }}</p>{% endif %}
+
+    <div class="mp-box ap-card">
+      <div class="ap-card-head"><h2>{{ t('ac_info') }}</h2></div>
+      <dl class="ap-facts">
+        <div><dt>{{ t('email') }}</dt><dd>{{ account.email }}</dd></div>
+        <div><dt>{{ t('ac_joined') }}</dt><dd>{{ account.created_at.strftime('%Y.%m.%d') if account.created_at else '-' }}</dd></div>
+      </dl>
+    </div>
+
+    <form class="mp-box ap-card" method="POST">
+      <input type="hidden" name="action" value="name">
+      <div class="ap-card-head"><h2>{{ t('ac_name') }}</h2></div>
+      <div class="ac-row">
+        <label class="mp-field"><span class="sr-only">{{ t('ac_name') }}</span><input type="text" name="display_name" maxlength="100" required value="{{ account.display_name }}" autocomplete="name"></label>
+        <button class="mp-next" type="submit">{{ t('pf_save') }}</button>
+      </div>
+    </form>
+
+    <form class="mp-box ap-card" method="POST">
+      <input type="hidden" name="action" value="password">
+      <div class="ap-card-head"><h2>{{ t('ac_pw_title') }}</h2></div>
+      <div class="mp-grid">
+        <label class="mp-field">{{ t('ac_current') }}<input type="password" name="current_password" required autocomplete="current-password"></label>
+        <label class="mp-field">{{ t('ac_new') }}<input type="password" name="new_password" required minlength="8" autocomplete="new-password"></label>
+        <label class="mp-field">{{ t('ac_new2') }}<input type="password" name="new_password2" required minlength="8" autocomplete="new-password"></label>
+      </div>
+      <button class="mp-next" type="submit">{{ t('ac_save_pw') }}</button>
+    </form>
+
+    <div class="ac-logout"><a class="mp-prev" href="{{ url_for('logout') }}">{{ t('logout') }}</a></div>
+
+    {# 위험 영역: 되돌릴 수 없는 삭제 — 비밀번호 재확인 + 확인창 #}
+    <h2 class="ac-danger-title">{{ t('ac_danger') }}</h2>
+    {% for action, title, note, btn, ask in [
+         ('delete_profile', t('ac_del_profile'), t('ac_del_profile_note'), t('ac_del_profile_btn'), t('ac_del_profile_ask')),
+         ('delete_account', t('ac_del_account'), t('ac_del_account_note'), t('ac_del_account_btn'), t('ac_del_account_ask'))] %}
+    <form class="mp-box ap-card ac-danger" method="POST" onsubmit="return confirm({{ ask|tojson }});">
+      <input type="hidden" name="action" value="{{ action }}">
+      <div class="ap-card-head"><h2>{{ title }}</h2></div>
+      <p class="ac-danger-note">{{ note }}</p>
+      <div class="ac-row">
+        {% if action == 'delete_account' %}<label class="mp-field">{{ t('ac_confirm_pw') }}<input type="password" name="confirm_password" required autocomplete="current-password"></label>{% endif %}
+        <button class="mp-danger" type="submit">{{ btn }}</button>
+      </div>
+    </form>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

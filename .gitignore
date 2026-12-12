@@ -1,0 +1,37 @@
+# 비밀값 (DB 비밀번호, SMTP, 관리자 설정)
+.env
+.env.*
+*.env
+!.env.example
+
+# 회원 데이터: 업로드 사진, 지원서 PDF, 로그
+static/uploads/
+private/
+logs/
+
+# 실제 DB 전체 덤프 (회원 · 지원 정보 포함)
+database/backups/
+database/backup_*.json
+
+# 예전 코드 사본 · 백업
+backup_*/
+app_backup.py
+app_before_*.py
+profile_before_*.html
+
+# 이 사이트와 무관한 다른 프로젝트
+my_stylist/
+my_stylist_backup_*/
+vton_local/
+campaign_kit/
+campaign_kit.zip
+
+# 실행 부산물 · 로컬 설정
+__pycache__/
+*.pyc
+.claude/settings.local.json
+~$*
+
+# 브라우저 테스트 기록 · 에디터 설정
+.playwright-mcp/
+.claude/

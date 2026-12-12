@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% from '_mp.html' import icon, side with context %}
+{% block title %}{{ t('mp_nav_applied') }} · {{ ap.agency_name }} | MODELLOVIA{% endblock %}
+{% block content %}
+{% set st = ap.status %}
+{% set st_label = t('status_sent_general') if st == 'submitted' and ap.sent_via == 'general_email' else t('status_' ~ st) %}
+{% set general = email_ch and email_ch.contact_type == 'general' %}
+{% set done = st in ('submitted', 'replied') %}
+{% set n_photos = photos|length + (1 if ap.profile_photo_url else 0) %}
+<div class="mp-page is-wide">
+  {{ side('applications') }}
+
+  <section class="mp-main">
+    <header class="mp-hero mp-hero-sm">
+      <a class="mp-back" href="{{ url_for('my_applications') }}">← {{ t('ap_back') }}</a>
+      <p class="mp-kicker">APPLICATION</p>
+      <h1 class="mp-title">{{ ap.agency_name }}</h1>
+      <p class="mp-lead"><span class="ap-status is-{{ st }}">{{ st_label }}</span> {{ t('ap_created', date=ap.created_at.strftime('%Y.%m.%d %H:%M')) }}</p>
+    </header>
+
+    <ol class="ap-steps" aria-label="{{ t('ap_steps') }}">
+      {% for n in range(1, 6) %}<li class="{{ 'is-done' if n < 5 or done else 'is-here' }}"><span>{{ n }}</span>{{ t('ap_step' ~ n) }}</li>{% endfor %}
+    </ol>
+
+    {% if notice %}<p class="mp-msg {{ notice[0] }}" role="{{ 'status' if notice[0] == 'success' else 'alert' }}">{{ notice[1] }}</p>{% endif %}
+
+    {# 지금 상태 #}
+    {% if st == 'submitted' and ap.sent_via in ('email', 'general_email') %}
+    <div class="mp-box ap-result is-ok">
+      <h2>{{ icon('check') }}{{ st_label }}</h2>
+      <p>{{ t('mail_done_text_general' if ap.sent_via == 'general_email' else 'mail_done_text', date=ap.sent_at.strftime('%Y.%m.%d %H:%M') if ap.sent_at else '', email=ap.email_to) }}</p>
+      <a class="mp-prev" href="{{ url_for('application_pdf_file', application_id=ap.application_id) }}" target="_blank" rel="noopener">{{ icon('doc') }}{{ t('mail_sent_pdf') }}</a>
+    </div>
+    {% elif st == 'failed' %}
+    <div class="mp-box ap-result is-fail" role="alert">
+      <h2>{{ icon('info') }}{{ t('status_failed') }}</h2>
+      <p>{{ ap.send_error }}</p>
+      <p class="ap-hint">{{ t('mail_retry_hint') }}</p>
+    </div>
+    {% elif st == 'sending' %}
+    <div class="mp-box ap-result"><h2>{{ t('status_sending') }}</h2><p>{{ t('mail_sending_text') }}</p></div>
+    {% endif %}
+
+    {% if not done %}
+    <h2 class="ap-section-title">{{ t('mail_choose') }}</h2>
+    <div class="ap-ways">
+      {# 1) MODEL FIND에서 이메일로 제출 #}
+      <div class="mp-box ap-way{% if not email_ch %} is-off{% endif %}">
+        <p class="ap-way-kicker">{{ t('mail_way_badge_general') if general else t('mail_way_badge') }}</p>
+        <h3>{{ icon('mail') }}{{ t('mail_way_title_general') if general else t('mail_way_title') }}</h3>
+        {% if email_ch %}
+        <dl class="ap-to">
+          <div><dt>{{ t('mail_to_agency') }}</dt><dd>{{ ap.agency_name }}</dd></div>
+          <div><dt>{{ t('mail_to_general') if general else t('mail_to_email') }}</dt><dd class="ap-to-email">{{ email_ch.contact_email }}</dd></div>
+          <div><dt>{{ t('mail_attach') }}</dt><dd>{{ t('mail_attach_pdf_photos', n=n_photos) if general else t('mail_attach_pdf', n=n_photos) }} · <a href="{{ url_for('application_pdf_file', application_id=ap.application_id, preview=1) }}" target="_blank" rel="noopener">{{ t('mail_preview_pdf') }} ↗</a></dd></div>
+        </dl>
+        {% if general %}<p class="ap-channel-note ap-why">{{ t('mail_general_note') }}</p>{% endif %}
+        <p class="ap-source">{{ email_ch.apply_note or '' }} · {{ t('ap_source', date=email_ch.verified_at.strftime('%Y.%m.%d') if email_ch.verified_at else '') }} <a href="{{ email_ch.source_url }}" target="_blank" rel="noopener noreferrer">{{ email_ch.source_url }} ↗</a></p>
+        {% if st == 'sending' %}
+        <button class="mp-next" type="button" disabled>{{ t('status_sending') }}…</button>
+        {% else %}
+        <form class="ap-mail-form" method="POST" action="{{ url_for('send_application', application_id=ap.application_id) }}" data-send-form>
+          <input type="hidden" name="confirm_to" value="{{ email_ch.contact_email }}">
+          <input type="hidden" name="confirm_agency" value="{{ ap.agency_id }}">
+          <label class="mp-check ap-consent"><input type="checkbox" name="consent" value="1" required data-consent><span>{{ t('mail_consent_general' if general else 'mail_consent', agency=ap.agency_name, email=email_ch.contact_email, n=n_photos) }}</span></label>
+          {% if not smtp_ready %}<p class="ap-warn">{{ icon('info') }}{{ t('mail_not_ready') }} {{ t('mail_missing', names=smtp_missing|join(', ')) }}</p>{% endif %}
+          <button class="mp-next" type="submit" data-send-btn disabled {% if not smtp_ready %}data-blocked{% endif %}>{{ t('mail_retry' if st == 'failed' else ('mail_submit_general' if general else 'mail_submit')) }} <span aria-hidden="true">→</span></button>
+        </form>
+        {% endif %}
+        {% else %}
+        <p class="ap-channel-note ap-why">{{ route_note or t('mail_no_email') }}</p>
+        <button class="mp-next" type="button" disabled>{{ t('mail_submit') }}</button>
+        {% endif %}
+      </div>
+
+      {# 2) 공식 지원 홈페이지로 제출 (기존 방식) #}
+      <div class="mp-box ap-way{% if not apply_url %} is-off{% endif %}">
+        <p class="ap-way-kicker">{{ t('page_way_badge') }}</p>
+        <h3>{{ icon('link') }}{{ t('page_way_title') }}</h3>
+        {% if apply_url %}
+        <ol class="ap-howto"><li>{{ t('ap_howto_page1') }}</li><li>{{ t('ap_howto_page2') }}</li><li>{{ t('ap_howto_page3') }}</li></ol>
+        <div class="ap-send-actions">
+          <a class="mp-prev" href="{{ apply_url }}" target="_blank" rel="noopener noreferrer" data-mark="page_opened">{{ icon('link') }}{{ t('ap_open_page') }} ↗</a>
+          <button class="mp-prev" type="button" data-copy>{{ t('ap_copy') }}</button>
+        </div>
+        {% if st in ('page_opened', 'email_pending') %}
+        <form class="ap-confirm" method="POST" action="{{ url_for('application_status', application_id=ap.application_id) }}" onsubmit='return confirm({{ t("ap_confirm_sent")|tojson }});'>
+          <input type="hidden" name="status" value="submitted">
+          <p>{{ t('ap_ask_sent_page') }}</p>
+          <button class="mp-outline" type="submit">{{ icon('check') }}{{ t('ap_mark_sent') }}</button>
+        </form>
+        {% endif %}
+        {% else %}
+        <p class="ap-channel-note">{{ t('page_none') }}</p>
+        {% endif %}
+      </div>
+    </div>
+    {% elif st == 'submitted' %}
+    <form class="mp-box ap-send ap-confirm" method="POST" action="{{ url_for('application_status', application_id=ap.application_id) }}">
+      <input type="hidden" name="status" value="replied">
+      <p>{{ t('ap_ask_replied') }}</p>
+      <button class="mp-outline" type="submit">{{ icon('mail') }}{{ t('ap_mark_replied') }}</button>
+    </form>
+    {% elif st == 'replied' %}
+    <p class="ap-state-note">{{ t('ap_replied_at', date=ap.replied_at.strftime('%Y.%m.%d %H:%M')) if ap.replied_at else '' }}</p>
+    {% endif %}
+    <p class="ap-copied" data-copied hidden role="status">{{ t('ap_copied') }}</p>
+
+    {# 지원 내용 확인 #}
+    <div class="mp-box ap-card">
+      <div class="ap-card-head"><h2><span>04</span>{{ t('ap_step4') }}</h2>
+        <a class="ap-edit" href="{{ url_for('application_pdf_file', application_id=ap.application_id, preview=0 if ap.pdf_path else 1) }}" target="_blank" rel="noopener">{{ icon('doc') }}{{ t('mail_sent_pdf') if ap.pdf_path else t('mail_preview_pdf') }}</a></div>
+      <pre class="ap-body" data-body>{{ ap.email_body|without_photo_line }}</pre>
+    </div>
+
+    <div class="mp-box ap-card">
+      <div class="ap-card-head"><h2>{{ t('ap_photos_title') }}</h2></div>
+      <p class="ap-hint">{{ icon('info') }}{{ t('mail_photos_note') }}</p>
+      <ul class="ap-photos is-static">
+        {% if ap.profile_photo_url %}<li><a href="{{ url_for('static', filename=ap.profile_photo_url) }}" download><img src="{{ url_for('static', filename=ap.profile_photo_url) }}" alt="{{ t('my_photo_alt') }}"><span>{{ t('profile_photo') }} ↓</span></a></li>{% endif %}
+        {% for p in photos %}<li><a href="{{ url_for('static', filename=p.file_url) }}" download="{{ p.file_name }}"><img src="{{ url_for('static', filename=p.file_url) }}" alt="{{ p.file_name }}"><span>{{ p.file_name }} ↓</span></a></li>{% endfor %}
+      </ul>
+    </div>
+
+    {% if logs %}
+    <div class="mp-box ap-card">
+      <div class="ap-card-head"><h2>{{ t('mail_log_title') }}</h2></div>
+      <ul class="ap-log">
+        {% for l in logs %}
+        <li><span class="ap-status is-{{ 'submitted' if l.result == 'sent' else 'failed' }}">{{ t('mail_log_' ~ l.result) }}</span>
+          <span>{{ l.created_at.strftime('%Y.%m.%d %H:%M:%S') }}</span><span>→ {{ l.recipient }}</span>
+          {% if l.result == 'sent' %}<small>{{ t('mail_log_server', resp=l.server_response) }}</small>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <form class="ap-delete" method="POST" action="{{ url_for('delete_application', application_id=ap.application_id) }}" onsubmit='return confirm({{ t("ap_confirm_delete")|tojson }});'>
+      <button class="pf-act is-danger" type="submit">{{ icon('trash') }}{{ t('ap_delete') }}</button>
+    </form>
+  </section>
+</div>
+
+<script>
+(function () {
+  var statusUrl = {{ url_for('application_status', application_id=ap.application_id)|tojson }};
+  // 공식 페이지를 열면 '공식 페이지 지원 중'으로만 기록 (제출 완료는 본인이 확인 후 따로 누름)
+  document.querySelectorAll('[data-mark]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      fetch(statusUrl, { method: 'POST', body: new URLSearchParams({ status: a.dataset.mark, ajax: '1' }), keepalive: true, credentials: 'same-origin' })
+        .then(function () { setTimeout(function () { location.reload(); }, 600); });
+    });
+  });
+  var copyBtn = document.querySelector('[data-copy]');
+  if (copyBtn) copyBtn.addEventListener('click', function () {
+    navigator.clipboard.writeText(document.querySelector('[data-body]').textContent).then(function () {
+      var n = document.querySelector('[data-copied]'); n.hidden = false; setTimeout(function () { n.hidden = true; }, 2500);
+    });
+  });
+  // 이메일 제출: 동의해야 버튼이 켜지고, 누르면 바로 잠가 두 번 보내지지 않게
+  var form = document.querySelector('[data-send-form]');
+  if (form) {
+    var btn = form.querySelector('[data-send-btn]'), consent = form.querySelector('[data-consent]');
+    consent.addEventListener('change', function () { btn.disabled = !consent.checked || btn.hasAttribute('data-blocked'); });
+    form.addEventListener('submit', function (e) {
+      if (btn.dataset.busy) { e.preventDefault(); return; }
+      btn.dataset.busy = '1'; btn.disabled = true; btn.textContent = {{ (t('status_sending') ~ '…')|tojson }};
+    });
+  }
+})();
+</script>
+{% endblock %}

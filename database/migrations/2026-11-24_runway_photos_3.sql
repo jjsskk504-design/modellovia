@@ -1,0 +1,7 @@
+-- 런웨이 사진 3차 (2026-11-24): 사진이 없던 8건 중 Vogue Runway 해당 시즌 쇼 페이지의 대표 사진을 찾은 3건.
+-- 쇼 날짜·시즌 일치 확인: Huishan Zhang F/W 24 (2024-02-16, Fall 2024 RTW), Private Policy S/S 25 (2024-09-11, Spring 2025 RTW), Parsons MFA Spring 2025 (2024-09-09).
+-- 못 찾은 5건(사진 없음): Fabiana Filippi S/S 23, Earthling S/S 25, KWK by Kay Kwok F/W 23, PDF S/S 27, Avon Anglers S/S 27.
+
+UPDATE fashion_event SET image_path = 'https://assets.vogue.com/photos/65cf906c52dbe0427ed82b78/16:9/pass/00001-huishan-zhang-fall-2024-ready-to-wear-credit-gorunway.jpg', image_source = 'https://www.vogue.com/fashion-shows/fall-2024-ready-to-wear/huishan-zhang', image_credit = 'Vogue Runway', image_official = 0, image_verified = 1 WHERE event_id = 30 AND activity_type = 'runway' AND image_verified = 0;
+UPDATE fashion_event SET image_path = 'https://assets.vogue.com/photos/66e21ed364f79bd4c625309d/16:9/pass/00001-private-policy-spring-2025-ready-to-wear-credit-gorunway.jpg', image_source = 'https://www.vogue.com/fashion-shows/spring-2025-ready-to-wear/private-policy', image_credit = 'Vogue Runway', image_official = 0, image_verified = 1 WHERE event_id = 60 AND activity_type = 'runway' AND image_verified = 0;
+UPDATE fashion_event SET image_path = 'https://assets.vogue.com/photos/66df3f8c01576505357d90f7/16:9/pass/FIO00007.jpg', image_source = 'https://www.vogue.com/fashion-shows/spring-2025-ready-to-wear/parsons-mfa', image_credit = 'Vogue Runway', image_official = 0, image_verified = 1 WHERE event_id = 61 AND activity_type = 'runway' AND image_verified = 0;

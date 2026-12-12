@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from '_mp.html' import icon, side with context %}
+{% block title %}{{ t('portfolio') }} | MODELLOVIA{% endblock %}
+{% block content %}
+{% set images = files|selectattr('file_type', 'in', image_types)|list %}
+<div class="mp-page is-wide">
+  {{ side('portfolio') }}
+
+  <section class="mp-main">
+    <header class="mp-hero mp-hero-sm">
+      <p class="mp-kicker">MY PAGE</p>
+      <h1 class="mp-title">PORTFOLIO</h1>
+      <p class="mp-lead">{{ t('pf_lead') }}</p>
+    </header>
+
+    {% if error %}<p class="mp-msg error" role="alert">{{ error }}</p>{% endif %}
+    {% if success %}<p class="mp-msg success" role="status">{{ success }}</p>{% endif %}
+
+    {% if not profile %}
+    <div class="mp-box mp-empty-card">
+      <h2>{{ t('pf_need_profile') }}</h2>
+      <p>{{ t('pf_need_profile_text') }}</p>
+      <a class="mp-next" href="{{ url_for('profile') }}">{{ t('pf_go_profile') }} <span aria-hidden="true">→</span></a>
+    </div>
+    {% else %}
+    <form class="mp-box pf-upload" method="POST" action="{{ url_for('my_portfolio_page') }}" enctype="multipart/form-data">
+      <div class="pf-upload-text">
+        <h2>{{ icon('plus') }}{{ t('pf_add') }}</h2>
+        <p>{{ t('pf_upload_hint') }}</p>
+      </div>
+      <label class="pf-file">
+        <span class="sr-only">{{ t('choose_portfolio') }}</span>
+        <input type="file" name="portfolio_files" multiple required accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" data-pf-input>
+      </label>
+      <button class="mp-next" type="submit">{{ t('pf_upload_btn') }}</button>
+      <p class="pf-picked" data-pf-picked hidden></p>
+    </form>
+
+    <div class="pf-bar">
+      <h2>{{ t('pf_count', n=files|length) }}</h2>
+      <p>{{ t('pf_click_hint') }}</p>
+    </div>
+
+    {% if files %}
+    <ul class="pf-grid">
+      {% for f in files %}
+      {% set is_img = f.file_type|lower in image_types %}
+      {% set src = url_for('static', filename=f.file_url) %}
+      <li class="pf-item">
+        {% if is_img %}
+        <button class="pf-thumb" type="button" data-pf-open="{{ images.index(f) }}" aria-label="{{ t('pf_open', name=f.file_name) }}">
+          <img src="{{ src }}" alt="{{ f.file_name }}" loading="lazy">
+        </button>
+        {% else %}
+        <a class="pf-thumb pf-doc" href="{{ src }}" target="_blank" rel="noopener">PDF<small>{{ t('pf_open_pdf') }}</small></a>
+        {% endif %}
+        {% if f.is_primary %}<span class="pf-badge">{{ t('pf_primary') }}</span>{% endif %}
+        <div class="pf-meta">
+          <p class="pf-name" title="{{ f.file_name }}">{{ f.file_name }}</p>
+          <div class="pf-actions">
+            <button type="button" class="pf-act" data-pf-edit="{{ url_for('edit_portfolio', portfolio_id=f.portfolio_id) }}" data-name="{{ f.file_name }}" data-primary="{{ 1 if f.is_primary else 0 }}" data-img="{{ 1 if is_img else 0 }}">{{ icon('edit') }}{{ t('pf_edit') }}</button>
+            <form method="POST" action="{{ url_for('delete_portfolio', portfolio_id=f.portfolio_id) }}" onsubmit='return confirm({{ t("confirm_delete_file")|tojson }});'>
+              <input type="hidden" name="next" value="portfolio">
+              <button type="submit" class="pf-act is-danger" aria-label="{{ t('delete_file', name=f.file_name) }}">{{ icon('trash') }}{{ t('delete') }}</button>
+            </form>
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="mp-box mp-empty-card">
+      <h2>{{ t('pf_empty_title') }}</h2>
+      <p>{{ t('pf_empty_text') }}</p>
+      <ul class="pf-tips"><li>{{ t('pf_tip1') }}</li><li>{{ t('pf_tip2') }}</li><li>{{ t('pf_tip3') }}</li></ul>
+    </div>
+    {% endif %}
+    {% endif %}
+  </section>
+
+  {# 사진 크게 보기 #}
+  <dialog class="pf-lightbox" id="pf-lightbox" aria-label="{{ t('pf_view') }}">
+    <div class="pf-lb-top">
+      <p class="pf-lb-caption" data-lb-caption></p>
+      <span class="pf-lb-count" data-lb-count></span>
+      <button class="pf-lb-close" type="button" data-lb-close aria-label="{{ t('pf_close') }}">{{ icon('close') }}</button>
+    </div>
+    <div class="pf-lb-stage">
+      <button class="pf-lb-nav" type="button" data-lb-step="-1" aria-label="{{ t('pf_prev') }}">‹</button>
+      <img data-lb-img alt="">
+      <button class="pf-lb-nav" type="button" data-lb-step="1" aria-label="{{ t('pf_next') }}">›</button>
+    </div>
+  </dialog>
+
+  {# 이름 수정 · 대표 사진 #}
+  <dialog class="pf-edit" id="pf-edit" aria-labelledby="pf-edit-title">
+    <form method="POST" data-edit-form>
+      <h2 id="pf-edit-title">{{ t('pf_edit_title') }}</h2>
+      <label class="mp-field">{{ t('pf_name') }}<input type="text" name="file_name" maxlength="255" required></label>
+      <label class="mp-check" data-primary-row><input type="checkbox" name="primary" value="1"><span>{{ t('pf_set_primary') }}</span></label>
+      <div class="pf-edit-actions">
+        <button class="mp-prev" type="button" data-edit-cancel>{{ t('pf_cancel') }}</button>
+        <button class="mp-next" type="submit">{{ t('pf_save') }}</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<script>
+(function () {
+  var images = {{ images|map(attribute='file_url')|map('string')|list|tojson }}.map(function (u) { return {{ url_for('static', filename='')|tojson }} + u; });
+  var names = {{ images|map(attribute='file_name')|list|tojson }};
+  var lb = document.getElementById('pf-lightbox'), img = lb.querySelector('[data-lb-img]'), at = 0;
+  function showAt(i) {
+    at = (i + images.length) % images.length;
+    img.src = images[at]; img.alt = names[at];
+    lb.querySelector('[data-lb-caption]').textContent = names[at];
+    lb.querySelector('[data-lb-count]').textContent = (at + 1) + ' / ' + images.length;
+  }
+  document.querySelectorAll('[data-pf-open]').forEach(function (b) {
+    b.addEventListener('click', function () { showAt(+b.dataset.pfOpen); lb.showModal(); });
+  });
+  lb.querySelectorAll('[data-lb-step]').forEach(function (b) { b.addEventListener('click', function () { showAt(at + +b.dataset.lbStep); }); });
+  lb.querySelector('[data-lb-close]').addEventListener('click', function () { lb.close(); });
+  lb.addEventListener('click', function (e) { if (e.target === lb || e.target.classList.contains('pf-lb-stage')) lb.close(); });
+  lb.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') showAt(at - 1);
+    if (e.key === 'ArrowRight') showAt(at + 1);
+  });
+  lb.querySelectorAll('.pf-lb-nav').forEach(function (b) { b.hidden = images.length < 2; });
+
+  var ed = document.getElementById('pf-edit'), form = ed.querySelector('[data-edit-form]');
+  document.querySelectorAll('[data-pf-edit]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      form.action = b.dataset.pfEdit;
+      form.file_name.value = b.dataset.name;
+      form.primary.checked = b.dataset.primary === '1';
+      ed.querySelector('[data-primary-row]').hidden = b.dataset.img !== '1';
+      ed.showModal(); form.file_name.focus();
+    });
+  });
+  ed.querySelector('[data-edit-cancel]').addEventListener('click', function () { ed.close(); });
+  ed.addEventListener('click', function (e) { if (e.target === ed) ed.close(); });
+
+  var input = document.querySelector('[data-pf-input]'), picked = document.querySelector('[data-pf-picked]');
+  if (input) input.addEventListener('change', function () {
+    picked.textContent = [].map.call(input.files, function (f) { return f.name; }).join(', ');
+    picked.hidden = !input.files.length;
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ t('title_apply') }}{% endblock %}
+{% block content %}
+<section class="wrap narrow form-page">
+  <h1 class="display page-title">how to apply</h1>
+  <p class="lead">{{ t('apply_lead') }}</p>
+
+  <ol class="apply-steps">
+    <li>
+      <h2>{{ t('apply1_title') }}</h2>
+      <p>{{ t('apply1_text') }}</p>
+      {% if not session.get('user_id') %}
+      <a class="ghost" href="{{ url_for('register') }}">{{ t('apply1_btn') }}</a>
+      {% endif %}
+    </li>
+    <li>
+      <h2>{{ t('apply2_title') }}</h2>
+      <p>{{ t('apply2_text') }}</p>
+      <a class="ghost" href="{{ url_for('profile') }}">{{ t('apply2_btn') }}</a>
+    </li>
+    <li>
+      <h2>{{ t('apply3_title') }}</h2>
+      <p>{{ t('apply3_text') }}</p>
+      <a class="ghost" href="{{ url_for('agencies') }}">{{ t('apply3_btn') }}</a>
+    </li>
+    <li>
+      <h2>{{ t('apply4_title') }}</h2>
+      <p>{{ t('apply4_text') }}</p>
+    </li>
+  </ol>
+</section>
+{% endblock %}

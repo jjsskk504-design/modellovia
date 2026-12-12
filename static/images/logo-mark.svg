@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 36" fill="none">
+  <!-- MODEL FIND 모노그램: 두 기둥과 접힌 V로 만든 M, 오른쪽 아래 사각 점은 로고 문구 'model find.'의 마침표 -->
+  <path d="M5 31V5l12 17L29 5v26" stroke="#00E60F" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M11 31V18" stroke="#00E60F" stroke-width="1.4" stroke-linecap="square"/>
+  <rect x="33" y="27" width="4" height="4" fill="#00E60F"/>
+</svg>

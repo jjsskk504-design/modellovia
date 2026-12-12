@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from '_mp.html' import icon, side with context %}
+{% block title %}{{ t('mp_nav_saved') }} | MODELLOVIA{% endblock %}
+{% block content %}
+<div class="mp-page is-wide">
+  {{ side('saved') }}
+
+  <section class="mp-main">
+    <header class="mp-hero mp-hero-sm">
+      <p class="mp-kicker">MY PAGE</p>
+      <h1 class="mp-title">SAVED AGENCIES</h1>
+      <p class="mp-lead">{{ t('sv_lead') }}</p>
+    </header>
+
+    {% if agencies %}
+    <ul class="sv-grid">
+      {% for a in agencies %}
+      <li class="mp-box sv-card">
+        <a class="sv-logo{% if a.logo_url %} {{ 'is-light' if a.logo_bg|is_light else 'is-dark' }}{% endif %}" href="{{ url_for('models_list', agency=a.agency_id) }}" {% if a.logo_url %}style="background: {{ a.logo_bg or '#fff' }};"{% endif %} aria-label="{{ t('dir_open', name=aname(a)) }}">
+          {% if a.logo_url %}<img src="{{ a.logo_url if a.logo_url.startswith('http') else url_for('static', filename=a.logo_url) }}" alt="">{% else %}<span>{{ a.agency_name }}</span>{% endif %}
+        </a>
+        <div class="sv-body">
+          <h2><a href="{{ url_for('models_list', agency=a.agency_id) }}">{{ aname(a) }}</a></h2>
+          <p class="sv-meta">{{ t('dir_registered') }} {{ t('dir_count', n=a.model_count) }}</p>
+          <p class="sv-meta">{{ (icon('mail') ~ t('ag_via_email')) if a.channel and a.channel.type == 'email' else ((icon('link') ~ t('ag_via_page')) if a.channel else t('ag_no_channel')) }}</p>
+          <div class="sv-actions">
+            {% if a.channel %}<a class="mp-next" href="{{ url_for('apply_agency', agency_id=a.agency_id) }}">{{ t('ag_apply_btn') }}</a>{% endif %}
+            <form method="POST" action="{{ url_for('toggle_saved_agency', agency_id=a.agency_id) }}">
+              <input type="hidden" name="save" value="0">
+              <input type="hidden" name="next" value="{{ url_for('my_saved_agencies') }}">
+              <button class="mp-prev" type="submit">{{ icon('heart') }}{{ t('sv_remove') }}</button>
+            </form>
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="mp-box mp-empty-card">
+      <h2>{{ t('sv_empty_title') }}</h2>
+      <p>{{ t('sv_empty_text') }}</p>
+      <a class="mp-next" href="{{ url_for('agencies') }}">{{ t('ap_find_agencies') }} <span aria-hidden="true">→</span></a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

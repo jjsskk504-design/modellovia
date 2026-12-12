@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ t('title_404') }}{% endblock %}
+{% block content %}
+<section class="wrap form-page">
+  <h1 class="display page-title">404</h1>
+  <div class="empty-state" style="margin-top:44px;">
+    <h2>{{ t('not_found') }}</h2>
+    <a class="ghost" href="{{ url_for('index') }}">{{ t('go_home') }}</a>
+  </div>
+</section>
+{% endblock %}

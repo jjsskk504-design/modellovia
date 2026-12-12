@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from '_mp.html' import icon, side with context %}
+{% block title %}{{ t('ap_apply_title') }} · {{ agency.agency_name }} | MODELLOVIA{% endblock %}
+{% block content %}
+{% set agency_url = url_for('models_list', agency=agency.agency_id) %}
+{% set route_note = (agency.apply_route_note_en if lang == 'en' and agency.apply_route_note_en else agency.apply_route_note) %}
+<div class="mp-page is-wide">
+  {{ side('applications') }}
+
+  <section class="mp-main">
+    <header class="mp-hero mp-hero-sm">
+      <a class="mp-back" href="{{ agency_url }}">← {{ aname(agency) }}</a>
+      <p class="mp-kicker">APPLY</p>
+      <h1 class="mp-title">{{ agency.agency_name }}</h1>
+      <p class="mp-lead">{{ t('ap_lead') }}</p>
+    </header>
+
+    <ol class="ap-steps" aria-label="{{ t('ap_steps') }}">
+      {% for n in range(1, 6) %}<li {% if n <= 3 %}class="is-here"{% endif %}><span>{{ n }}</span>{{ t('ap_step' ~ n) }}</li>{% endfor %}
+    </ol>
+
+    {% if error %}<p class="mp-msg error" role="alert">{{ error }}</p>{% endif %}
+
+    {# 공식 지원 경로 #}
+    <div class="mp-box ap-channel">
+      {% if channel %}
+      <p class="ap-channel-type">{{ icon('mail' if channel.type == 'email' else 'link') }}{{ (t('ap_channel_general', email=channel.email) if channel.kind == 'general' else t('ap_channel_email', email=channel.email)) if channel.type == 'email' else t('ap_channel_page') }}</p>
+      <p class="ap-channel-note">{{ (t('ap_channel_note_general') if channel.kind == 'general' else t('ap_channel_note_email')) if channel.type == 'email' else t('ap_channel_note_page') }}</p>
+      {% if channel.type == 'page' and route_note %}<p class="ap-channel-note ap-why">{{ route_note }}</p>{% endif %}
+      {% if channel.source %}<p class="ap-source">{{ t('ap_source', date=channel.checked.strftime('%Y.%m.%d') if channel.checked else '') }} <a href="{{ channel.source }}" target="_blank" rel="noopener noreferrer">{{ channel.source }} ↗</a></p>{% endif %}
+      {% else %}
+      <p class="ap-channel-type">{{ icon('info') }}{{ t('ag_no_channel') }}</p>
+      <p class="ap-channel-note ap-why">{{ route_note or t('ag_no_channel_text') }}</p>
+      {% if agency.website %}<a class="mp-prev" href="{{ agency.website }}" target="_blank" rel="noopener noreferrer">{{ t('official_site') }} ↗</a>{% endif %}
+      {% endif %}
+    </div>
+
+    {% if channel and not profile %}
+    <div class="mp-box mp-empty-card">
+      <h2>{{ t('ap_no_profile') }}</h2>
+      <p>{{ t('ap_no_profile_text') }}</p>
+      <a class="mp-next" href="{{ url_for('profile') }}">{{ t('pf_go_profile') }} <span aria-hidden="true">→</span></a>
+    </div>
+    {% elif channel %}
+    <form method="POST" class="ap-form" novalidate>
+      {# 1. 프로필 확인 #}
+      <div class="mp-box ap-card">
+        <div class="ap-card-head"><h2><span>01</span>{{ t('ap_step1') }}</h2><a class="ap-edit" href="{{ url_for('profile') }}">{{ icon('edit') }}{{ t('ap_profile_edit') }}</a></div>
+        <div class="ap-profile">
+          <div class="ap-photo">{% if facts.photo %}<img src="{{ url_for('static', filename=facts.photo) }}" alt="{{ t('my_photo_alt') }}">{% else %}<span>{{ facts.name[:1] }}</span>{% endif %}</div>
+          <dl class="ap-facts">
+            <div><dt>{{ t('ap_f_name') }}</dt><dd>{{ facts.name }}{% if facts.name_en %} · {{ facts.name_en|upper }}{% endif %}</dd></div>
+            <div><dt>{{ t('ap_f_body') }}</dt><dd>{{ facts.height or '-' }} cm · {{ facts.weight or '-' }} kg</dd></div>
+            <div><dt>{{ t('ap_f_sizes') }}</dt><dd>{{ facts.sizes }} cm</dd></div>
+            <div><dt>{{ t('ap_f_place') }}</dt><dd>{{ facts.nationality or '-' }} · {{ facts.regions or '-' }}</dd></div>
+            <div><dt>{{ t('experience') }}</dt><dd>{{ facts.experience or '-' }}</dd></div>
+            <div><dt>{{ t('ap_f_fields') }}</dt><dd>{{ facts.fields or '-' }}</dd></div>
+            <div><dt>{{ t('direction') }}</dt><dd>{{ facts.direction or '-' }}</dd></div>
+          </dl>
+        </div>
+        {% if not facts.height or not facts.photo %}<p class="ap-warn">{{ icon('info') }}{{ t('ap_profile_missing') }}</p>{% endif %}
+      </div>
+
+      {# 2. 사진 선택 #}
+      <div class="mp-box ap-card">
+        <div class="ap-card-head"><h2><span>02</span>{{ t('ap_step2') }}</h2><a class="ap-edit" href="{{ url_for('my_portfolio_page') }}">{{ icon('image') }}{{ t('ap_manage_photos') }}</a></div>
+        {% if facts.photo %}<p class="ap-hint">{{ icon('check') }}{{ t('ap_profile_photo_inc') }}</p>{% endif %}
+        {% if files %}
+        <p class="ap-hint">{{ t('ap_choose_photos') }}</p>
+        <ul class="ap-photos">
+          {% for f in files %}
+          <li><label class="ap-pick">
+            <input type="checkbox" name="portfolio" value="{{ f.portfolio_id }}" {% if f.portfolio_id in chosen or (not chosen and loop.index <= 4 and request.method == 'GET') %}checked{% endif %}>
+            <img src="{{ url_for('static', filename=f.file_url) }}" alt="{{ f.file_name }}" loading="lazy">
+            <span class="ap-pick-mark" aria-hidden="true">{{ icon('check') }}</span>
+          </label></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="ap-hint">{{ t('ap_no_photos') }} <a href="{{ url_for('my_portfolio_page') }}">{{ t('pf_add') }} →</a></p>
+        {% endif %}
+      </div>
+
+      {# 3. 지원 메시지 #}
+      <div class="mp-box ap-card">
+        <div class="ap-card-head"><h2><span>03</span>{{ t('ap_step3') }}</h2></div>
+        <label class="mp-field"><span class="sr-only">{{ t('ap_step3') }}</span>
+          <textarea name="message" rows="6" maxlength="2000" required placeholder="{{ t('ap_message_ph') }}">{{ message }}</textarea>
+        </label>
+      </div>
+
+      <div class="ap-submit">
+        <a class="mp-prev" href="{{ agency_url }}">← {{ t('pf_cancel') }}</a>
+        <button class="mp-next" type="submit">{{ t('ap_review_btn') }} <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

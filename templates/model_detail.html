@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ mname(model) }} | MODELLOVIA{% endblock %}
+{% block content %}
+{% set name = mname(model) %}
+{% set parts = name.split() %}
+<div class="mx-page">
+  <section class="mx-detail">
+    <a class="mx-back" href="{{ url_for('models_list', agency=model.agency_id) }}">{{ t('back_models') }}</a>
+
+    <div class="mx-detail-grid">
+      <div class="mx-detail-photo">
+        {% if model.profile_image and model.image_verified %}
+        <img src="{{ model.profile_image if model.profile_image.startswith(('http', '/')) else url_for('static', filename=model.profile_image) }}" alt="{{ t('photo_alt', name=name) }}" onerror="this.parentNode.querySelectorAll('[data-photo-fallback]').forEach(function (e) { e.hidden = false; }); this.remove();">
+        <span class="mx-ph" aria-hidden="true" data-photo-fallback hidden>{% if parts|length > 1 %}{{ parts[0][0] }}{{ parts[-1][0] }}{% else %}{{ name[0] }}{% endif %}</span>
+        <span class="mx-pending" data-photo-fallback hidden>{{ t('photo_pending') }}</span>
+        {% else %}
+        <span class="mx-ph" aria-hidden="true">{% if parts|length > 1 %}{{ parts[0][0] }}{{ parts[-1][0] }}{% else %}{{ name[0] }}{% endif %}</span>
+        <span class="mx-pending">{{ t('photo_pending') }}</span>
+        {% endif %}
+      </div>
+
+      <div class="mx-detail-info">
+        <p class="lux-kicker">{{ t('model_profile') }}</p>
+        <h1 class="mx-detail-name">{{ name }}</h1>
+        <p class="mx-text">{{ t('name_ko') }}: {{ model.model_name_ko or t('not_listed') }} / {{ t('name_en') }}: {{ model.model_name_en or model.model_name }}</p>
+        <a class="mx-detail-agency" href="{{ url_for('models_list', agency=model.agency_id) }}">{{ model.agency_name }}</a>
+        <p class="mx-text">{{ t('aff_status') }}: {{ t('aff_current') if model.affiliation_status == 'current' else (t('aff_past') if model.affiliation_status == 'past' else t('aff_unverified')) }}</p>
+
+        <dl class="mx-specs">
+          <div><dt>{{ t('gender') }}</dt><dd>{{ tv(model.gender) or t('not_listed') }}</dd></div>
+          <div><dt>{{ t('height') }}</dt><dd>{{ model.height ~ ' cm' if model.height else t('not_listed') }}</dd></div>
+          <div><dt>{{ t('style') }}</dt><dd>{{ t('not_listed') }}</dd></div>
+        </dl>
+
+        <h2 class="mx-h2">{{ t('self_intro') }}</h2>
+        <p class="mx-text">{{ tv(model.introduction) or t('no_description') }}</p>
+
+        <h2 class="mx-h2">{{ t('portfolio') }}</h2>
+        <p class="mx-text">{{ t('no_portfolio') }}</p>
+
+        <h2 class="mx-h2">{{ t('activity_history') }}</h2>
+        {% if activities %}
+        <p class="mx-text">{{ t('activity_note') }}</p>
+        {% for ty in ['runway', 'campaign', 'editorial'] %}
+        {% set rows = activities|selectattr('activity_type', 'equalto', ty)|list %}
+        {% if rows %}
+        <h3 class="fd-h3">{{ t('type_' ~ ty) }} <span>{{ rows|length }}</span></h3>
+        <ul class="fd-history">
+          {% for e in rows %}
+          <li{% if e.image_path and e.image_verified %} class="has-photo"{% endif %}>
+            {% if e.image_path and e.image_verified %}
+            <a class="fd-thumb" href="{{ e.image_source }}" target="_blank" rel="noopener noreferrer"><img src="{{ e.image_path }}" alt="{{ t('photo_of', title=e.title) if 'youtube.com' in e.image_source else e.title }}" loading="lazy"></a>
+            {% endif %}
+            <strong>{{ e.title }}</strong>
+            <span>{{ e.brand }}{% if e.season or e.year %} · {{ e.season or '' }} {{ e.year or '' }}{% endif %}{% if e.event_date %} · {{ e.event_date.strftime('%Y.%m') }}{% endif %}</span>
+            <a href="{{ e.source_url }}" target="_blank" rel="noopener noreferrer">{{ e.info_source }} ↗</a>
+            {% if e.image_path and e.image_verified %}<a href="{{ e.image_source }}" target="_blank" rel="noopener noreferrer">{{ t('photo_credit' if e.image_official else ('photo_credit_channel' if 'youtube.com' in e.image_source else ('photo_credit_work' if 'models.com' in e.image_source else 'photo_credit_source')), name=e.image_credit) }} ↗</a>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% endfor %}
+        <p class="mx-text">{{ t('activity_photos_pending') }}</p>
+        {% else %}
+        <p class="mx-text">{{ t('no_activity') }}</p>
+        {% endif %}
+
+        {% if model.profile_url %}
+        <p class="mx-text">{{ t('profile_source') }}: {{ model.profile_url.split('/')[2] }}</p>
+        <a class="lux-btn primary" href="{{ model.profile_url }}" target="_blank" rel="noopener noreferrer">{{ t('external_profile') }} <span aria-hidden="true">↗</span></a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

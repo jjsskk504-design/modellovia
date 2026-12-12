@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from '_mp.html' import icon, side with context %}
+{% block title %}{{ t('mp_nav_applied') }} | MODELLOVIA{% endblock %}
+{% block content %}
+<div class="mp-page is-wide">
+  {{ side('applications') }}
+
+  <section class="mp-main">
+    <header class="mp-hero mp-hero-sm">
+      <p class="mp-kicker">MY PAGE</p>
+      <h1 class="mp-title">APPLICATIONS</h1>
+      <p class="mp-lead">{{ t('ap_list_lead') }}</p>
+    </header>
+
+    {% if success %}<p class="mp-msg success" role="status">{{ success }}</p>{% endif %}
+
+    {% if applications %}
+    <div class="ap-list" role="table" aria-label="{{ t('mp_nav_applied') }}">
+      <div class="ap-row ap-row-head" role="row">
+        <span role="columnheader">{{ t('ap_col_agency') }}</span>
+        <span role="columnheader">{{ t('ap_col_date') }}</span>
+        <span role="columnheader">{{ t('ap_col_profile') }}</span>
+        <span role="columnheader">{{ t('ap_col_status') }}</span>
+        <span role="columnheader"><span class="sr-only">{{ t('ap_view') }}</span></span>
+      </div>
+      {% for a in applications %}
+      {% set n = (a.portfolio_ids or '').split(',')|select|list|length + (1 if a.profile_photo_url else 0) %}
+      <div class="ap-row" role="row">
+        <span class="ap-agency" role="cell">
+          <span class="ap-logo{% if a.logo_url %} {{ 'is-light' if a.logo_bg|is_light else 'is-dark' }}{% endif %}" {% if a.logo_url %}style="background: {{ a.logo_bg or '#fff' }};"{% endif %}>{% if a.logo_url %}<img src="{{ a.logo_url if a.logo_url.startswith('http') else url_for('static', filename=a.logo_url) }}" alt="">{% else %}{{ a.agency_name[:1] }}{% endif %}</span>
+          <strong>{{ aname(a) }}</strong>
+        </span>
+        <span role="cell" class="ap-cell" data-label="{{ t('ap_col_date') }}">{{ a.created_at.strftime('%Y.%m.%d') }}</span>
+        <span role="cell" class="ap-cell" data-label="{{ t('ap_col_profile') }}">{{ session.get('display_name') }} · {{ t('ap_photos', n=n) }}</span>
+        <span role="cell" class="ap-cell" data-label="{{ t('ap_col_status') }}"><span class="ap-status is-{{ a.status }}">{{ t('status_sent_general') if a.status == 'submitted' and a.sent_via == 'general_email' else t('status_' ~ a.status) }}</span></span>
+        <span role="cell"><a class="ap-view" href="{{ url_for('my_application', application_id=a.application_id) }}">{{ t('ap_view') }} →</a></span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="ap-legend">{{ icon('info') }}{{ t('ap_status_legend') }}</p>
+    {% else %}
+    <div class="mp-box mp-empty-card">
+      <h2>{{ t('ap_empty_title') }}</h2>
+      <p>{{ t('ap_empty_text') }}</p>
+      <a class="mp-next" href="{{ url_for('agencies') }}">{{ t('ap_find_agencies') }} <span aria-hidden="true">→</span></a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

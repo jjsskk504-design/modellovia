@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+
+  <title>{% block title %}MODELLOVIA{% endblock %}</title>
+
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo-mark.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,600;1,6..96,700&family=Noto+Sans+KR:wght@400;500;700&family=Outfit:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+<div class="page">
+
+  {# 상단 네비게이션 #}
+  {% set ep = request.endpoint %}
+  {# 에이전시 카드에서 들어간 에이전시 상세(/models?agency=)는 에이전시 메뉴로 표시 #}
+  {% if ep == 'models_list' and request.args.get('agency') %}{% set ep = 'agency_detail' %}{% endif %}
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="{{ url_for('index') }}" aria-label="{{ t('home_label') }}">
+        <svg class="logo-mark" width="38" height="34" viewBox="0 0 40 36" fill="none" aria-hidden="true"><path d="M5 31V5l12 17L29 5v26" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/><path d="M11 31V18" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/><rect x="33" y="27" width="4" height="4" fill="currentColor"/></svg>
+        MODELLOVIA
+      </a>
+
+      <nav class="main-nav" aria-label="{{ t('nav_label') }}">
+        <a href="{{ url_for('index') }}" {% if ep == 'index' %}class="is-active" aria-current="page"{% endif %}>{{ t('nav_home') }}</a>
+        <a href="{{ url_for('agencies') }}" {% if ep in ['agencies', 'agency_detail'] %}class="is-active" aria-current="page"{% endif %}>{{ t('nav_agencies') }}</a>
+        <a href="{{ url_for('models_list') }}" {% if ep in ['models_list', 'model_detail'] %}class="is-active" aria-current="page"{% endif %}>{{ t('nav_models') }}</a>
+        <a href="{{ url_for('profile') }}" {% if ep == 'profile' %}class="is-active" aria-current="page"{% endif %}>{{ t('nav_profile') }}</a>
+      </nav>
+
+      <div class="account">
+        <span class="lang-switch" role="group" aria-label="{{ t('lang_label') }}">
+          <a href="{{ url_for('set_lang', code='ko', next=request.full_path) }}" {% if lang == 'ko' %}class="is-active" aria-current="true"{% endif %} lang="ko">KO</a>
+          <a href="{{ url_for('set_lang', code='en', next=request.full_path) }}" {% if lang == 'en' %}class="is-active" aria-current="true"{% endif %} lang="en">EN</a>
+        </span>
+        {% if session.get('user_id') %}
+          <span class="account-name">{{ t('user_name', name=session.get('display_name')) }}</span>
+          <a class="account-btn" href="{{ url_for('logout') }}">{{ t('logout') }}</a>
+        {% else %}
+          <a class="account-link {% if ep == 'login' %}is-active{% endif %}" href="{{ url_for('login') }}">{{ t('login') }}</a>
+          <a class="account-btn" href="{{ url_for('register') }}">{{ t('signup') }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {# 페이지 콘텐츠 #}
+  <main>
+    {% block content %}
+    {% endblock %}
+  </main>
+
+  {# 하단 푸터 #}
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p class="display footer-word">modellovia<span>.</span></p>
+      <div>
+        <p class="footer-note">{{ t('footer_note') }}</p>
+        {% block credits %}{% endblock %}
+      </div>
+    </div>
+  </footer>
+
+</div>
+<script>
+/* 보안 토큰(CSRF): 이 사이트의 모든 POST 폼과 fetch 요청에 자동으로 붙임 */
+(function () {
+  var token = document.querySelector('meta[name="csrf-token"]').content;
+  function addToken(form) {
+    if ((form.getAttribute('method') || '').toLowerCase() !== 'post' || form.querySelector('input[name="csrf_token"]')) return;
+    var input = document.createElement('input');
+    input.type = 'hidden'; input.name = 'csrf_token'; input.value = token;
+    form.appendChild(input);
+  }
+  document.querySelectorAll('form').forEach(addToken);
+  document.addEventListener('submit', function (e) { addToken(e.target); }, true);
+  var originalFetch = window.fetch;
+  window.fetch = function (url, opts) {
+    opts = opts || {};
+    var sameSite = new URL(url, location.href).origin === location.origin;
+    if (sameSite && (opts.method || 'GET').toUpperCase() === 'POST') {
+      opts.headers = new Headers(opts.headers || {});
+      opts.headers.set('X-CSRF-Token', token);
+    }
+    return originalFetch.call(this, url, opts);
+  };
+})();
+</script>
+</body>
+</html>

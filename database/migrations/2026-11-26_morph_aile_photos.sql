@@ -1,0 +1,9 @@
+-- 2026-11-26 Morph MGMT 123명·Aile Company 24명 프로필 사진 연결 (사진 칸이 비어 있던 행만, 다른 열은 그대로)
+-- 사용 허락: 2026-11-25 사용자 확인 "허락 받음, 모두 표시" (12개 에이전시 모델 사진)
+-- 백업: database/backups/model_agency_db_2026-11-26_1801_before_morph_aile_photos.sql
+-- Morph: 공식 목록(https://morphmgmt.com/models/women·men·development) 카드 사진. 원본은 10시간짜리 서명 주소라
+--   profile_image = '/photo/morph/<portfoliopad id>' (app.py morph_photo가 공식 목록에서 지금 주소를 찾아 넘겨줌)
+--   카드의 id·이름(alt)이 DB profile_url의 id·이름과 같은 경우만 연결. 123/123 일치, 123/123 이미지 응답 확인.
+-- Aile: 공식 목록(https://www.ailecompany.com/women·men) 카드 하나 = 프로필 링크 하나 + 사진 한 장.
+--   profile_url 주소(slug)가 같은 카드의 사진을 Wix 축소본(600x800 JPG)으로 연결. 24/24 일치, 24/24 HTTP 200 확인.
+-- 적용은 scratchpad 스크립트로 트랜잭션 처리(대상 외 행·대상 행의 사진 외 열이 바뀌면 되돌림).

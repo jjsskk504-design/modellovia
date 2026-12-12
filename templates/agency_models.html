@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}{{ aname(agency) }} | MODELLOVIA{% endblock %}
+{% block content %}
+<div class="mx-page">
+  <section class="mx-hero ag-hero">
+    <img class="mx-hero-img" src="{{ url_for('static', filename='images/card-models.jpg') }}" alt="" width="1200" height="1600" style="object-position: 50% 30%;">
+    <div class="ag-head">
+      <div class="ag-main">
+        <a class="mx-back" href="{{ url_for('agencies') }}">{{ t('back_directory') }}</a>
+        <div class="ag-title-row">
+          {% if agency.logo_url %}<span class="ag-logo {{ 'is-light' if agency.logo_bg|is_light else 'is-dark' }}" style="background: {{ agency.logo_bg or '#ffffff' }};"><img src="{{ agency.logo_url if agency.logo_url.startswith('http') else url_for('static', filename=agency.logo_url) }}" alt="{{ agency.agency_name }} logo" onerror="this.parentNode.remove();"></span>{% endif %}
+          <h1 class="ag-title">{{ agency.agency_name }}</h1>
+          <span class="ag-slash" aria-hidden="true"></span>
+          <div class="ag-meta">
+            {% if lang == 'ko' and agency.agency_name_ko %}<p class="ag-ko">{{ agency.agency_name_ko }}</p>{% endif %}
+            <div class="ag-tags">
+              <span class="ag-pill is-count">{{ t('dir_registered') }} {{ t('dir_count', n=agency.model_count) }}</span>
+              {% for tag in (agency.specialty or '').split('·') if tag.strip() %}
+              <span class="ag-pill">#{{ tv(tag.strip()) }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <p class="ag-desc">{{ tv(agency.description) or t('no_description') }}</p>
+      </div>
+
+      <div class="ag-links">
+        {# 공식 지원 정보 카드: 모든 에이전시가 같은 구조·크기 — 종류 · 주소 · 안내 · 출처 · 메인 버튼 · 공식 홈페이지 버튼 · 관심 에이전시.
+           에이전시마다 바뀌는 것은 글자(종류·안내·버튼 이름)뿐이다. 주소·경로는 DB(agency_contact, agency.apply_url) 그대로. #}
+        {% set route_note = (agency.apply_route_note_en if lang == 'en' and agency.apply_route_note_en else agency.apply_route_note) %}
+        {% set ch = apply_channel %}
+        {% set kind = (('general' if ch.kind == 'general' else 'submission') if ch.type == 'email' else 'page') if ch else 'none' %}
+        {% set page_url = ch.url if ch else none %}
+        {% set apply_href = url_for('apply_agency', agency_id=agency.agency_id) %}
+        {% set logged_in = session.get('user_id') %}
+        <div class="ag-apply" data-kind="{{ kind }}">
+          <p class="ag-apply-title">{{ t('ag_apply_title') }}</p>
+          <div class="ag-apply-info">
+            <p class="ag-apply-kind">{{ t('ag_kind_' ~ kind) }}</p>
+            <p class="ag-apply-addr" title="{{ ch.email if ch and ch.email else '' }}">{{ ch.email if ch and ch.email else t('ag_no_email') }}</p>
+            <p class="ag-apply-note">{{ t('ag_note_' ~ kind) if kind in ('submission', 'general') else (route_note or t('ag_no_channel_text')) }}</p>
+            <p class="ag-apply-src">{% if ch and ch.source %}<a href="{{ ch.source }}" target="_blank" rel="noopener noreferrer">{{ t('ag_checked', date=ch.checked.strftime('%Y.%m.%d') if ch.checked else '') }} ↗</a>{% else %}{{ t('ag_no_source') }}{% endif %}</p>
+          </div>
+          <div class="ag-apply-actions">
+            {% if kind == 'none' %}
+            <span class="ag-btn ag-btn-main is-off" aria-disabled="true">{{ t('ag_btn_none') }}</span>
+            {% else %}
+            <a class="ag-btn ag-btn-main ag-apply-btn" href="{{ apply_href if logged_in else url_for('login', next=apply_href) }}">{{ t('ag_btn_' ~ kind) }} <span aria-hidden="true">→</span></a>
+            {% endif %}
+            {% if page_url %}
+            <a class="ag-btn ag-btn-sub ag-apply-alt" href="{{ page_url }}" target="_blank" rel="noopener noreferrer">{{ t('ag_apply_page_btn') }} <span aria-hidden="true">↗</span></a>
+            {% else %}
+            <span class="ag-btn ag-btn-sub is-off" aria-disabled="true">{{ t('ag_page_none') }}</span>
+            {% endif %}
+            <form method="POST" action="{{ url_for('toggle_saved_agency', agency_id=agency.agency_id) }}">
+              <input type="hidden" name="save" value="{{ 0 if saved else 1 }}">
+              <button class="ag-btn ag-btn-sub ag-save{% if saved %} is-on{% endif %}" type="submit" aria-pressed="{{ 'true' if saved else 'false' }}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="{{ 'currentColor' if saved else 'none' }}" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20.5 4.2 12.9a4.8 4.8 0 0 1 6.8-6.8l1 1 1-1a4.8 4.8 0 0 1 6.8 6.8Z"/></svg>
+                {{ t('ag_saved') if saved else t('ag_save') }}
+              </button>
+            </form>
+          </div>
+          {% if not logged_in %}<p class="ag-apply-login">{{ t('ag_login_hint') }} <a href="{{ url_for('register') }}">{{ t('ag_register') }}</a></p>{% endif %}
+        </div>
+        {% if agency.website %}
+        <a class="ag-link" href="{{ agency.website }}" target="_blank" rel="noopener noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+          <span>{{ t('official_site') }}</span><span class="ag-link-end" aria-hidden="true">↗</span>
+        </a>
+        {% endif %}
+        {% if agency.contact_email and not (apply_channel and apply_channel.type == 'email') %}
+        <a class="ag-link" href="mailto:{{ agency.contact_email }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/></svg>
+          <span>{{ t('contact_email_general') }}</span><span class="ag-link-end">{{ agency.contact_email }}</span>
+        </a>
+        {% endif %}
+        {% if agency.contact_url %}
+        <a class="ag-link" href="{{ agency.contact_url }}" target="_blank" rel="noopener noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h16v12H8l-4 4Z"/></svg>
+          <span>{{ t('contact_page_general') }}</span><span class="ag-link-end" aria-hidden="true">↗</span>
+        </a>
+        {% endif %}
+        <a class="ag-link" href="{{ url_for('agency_detail', agency_id=agency.agency_id) }}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+          <span>{{ t('agency_page') }}</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <form class="mx-filters ag-filters" method="get" action="{{ url_for('models_list') }}">
+    <input type="hidden" name="agency" value="{{ agency.agency_id }}">
+    <label class="mx-search">
+      <span class="sr-only">{{ t('search_model') }}</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" name="keyword" value="{{ keyword }}" placeholder="{{ t('search_model') }}">
+    </label>
+    <label class="mx-select"><span class="sr-only">{{ t('gender') }}</span>
+      <select name="gender">
+        <option value="">{{ t('all_genders') }}</option>
+        {% for item in genders %}
+        <option value="{{ item }}" {% if selected_gender == item %}selected{% endif %}>{{ tv(item) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="mx-select"><span class="sr-only">{{ t('height') }}</span>
+      <select name="height">
+        <option value="">{{ t('all_heights') }}</option>
+        {% for value, label_key, low, high in height_ranges %}
+        <option value="{{ value }}" {% if selected_height == value %}selected{% endif %}>{{ t(label_key) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {# shortcut: model 테이블에 스타일 컬럼이 없어 선택지 없음, 컬럼이 생기면 다른 필터처럼 연결 #}
+    <label class="mx-select"><span class="sr-only">{{ t('style') }}</span>
+      <select name="style" disabled title="{{ t('no_style_data') }}">
+        <option value="">{{ t('all_styles') }}</option>
+      </select>
+    </label>
+    <label class="mx-select"><span class="sr-only">{{ t('sort') }}</span>
+      <select name="sort">
+        <option value="latest" {% if sort not in ['name', 'height'] %}selected{% endif %}>{{ t('sort_latest') }}</option>
+        <option value="name" {% if sort == 'name' %}selected{% endif %}>{{ t('sort_name') }}</option>
+        <option value="height" {% if sort == 'height' %}selected{% endif %}>{{ t('sort_height') }}</option>
+      </select>
+    </label>
+    <button class="mx-go" type="submit">{{ t('search') }}</button>
+  </form>
+
+  <h2 class="ag-models-title">{{ t('agency_models_title', n=models|length) }}</h2>
+
+  {% if models %}
+  <div class="mx-grid ag-grid">
+    {% for model in models %}
+    {% set name = mname(model) %}
+    {% set parts = name.split() %}
+    <article class="ag-card">
+      <a class="ag-photo" href="{{ url_for('model_detail', model_id=model.model_id) }}" tabindex="-1" aria-hidden="true">
+        {% if model.profile_image and model.image_verified %}
+        <img src="{{ model.profile_image if model.profile_image.startswith(('http', '/')) else url_for('static', filename=model.profile_image) }}" alt="" loading="lazy" onerror="this.parentNode.querySelectorAll('[data-photo-fallback]').forEach(function (e) { e.hidden = false; }); this.remove();">
+        {% endif %}
+        {% set has_photo = model.profile_image and model.image_verified %}
+        <span class="mx-ph" data-photo-fallback {% if has_photo %}hidden{% endif %}>{% if parts|length > 1 %}{{ parts[0][0] }}{{ parts[-1][0] }}{% else %}{{ name[0] }}{% endif %}</span>
+        <span class="mx-pending" data-photo-fallback {% if has_photo %}hidden{% endif %}>{{ t('photo_pending') }}</span>
+      </a>
+      <div class="ag-info">
+        <h3 class="ag-model-name">{{ name or t('name_check') }}</h3>
+        {% if lang == 'ko' and model.model_name_ko %}<p class="ag-model-en">{{ model.model_name_en or model.model_name }}</p>{% endif %}
+        <p class="ag-model-agency">{{ aname(agency) }}{% if model.affiliation_status != 'current' %} <span class="mx-check">{{ t('aff_past') if model.affiliation_status == 'past' else t('aff_unverified') }}</span>{% endif %}</p>
+        <p class="ag-model-meta"><span>{{ tv(model.gender) or t('not_listed') }}</span><span>{{ model.height ~ 'cm' if model.height else t('not_listed') }}</span></p>
+        <a class="ag-go" href="{{ url_for('model_detail', model_id=model.model_id) }}" aria-label="{{ t('model_open', name=name) }}">→</a>
+      </div>
+      <button class="mx-fav" type="button" data-id="{{ model.model_id }}" aria-pressed="false" aria-label="{{ t('favorite', name=name) }}">
+        <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20.5 4.2 12.9a4.8 4.8 0 0 1 6.8-6.8l1 1 1-1a4.8 4.8 0 0 1 6.8 6.8Z"/></svg>
+      </button>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="mx-empty">
+    <h2>{{ t('no_model_result') }}</h2>
+    {% if selected_gender and not gender_known %}<p class="mx-text">{{ t('gender_not_registered') }}</p>{% endif %}
+    <a class="lux-btn ghost-dark" href="{{ url_for('models_list', agency=agency.agency_id) }}">{{ t('reset_filters') }}</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  // 즐겨찾기는 로그인 기능과 연결되기 전까지 이 브라우저에만 저장 (모델 목록과 같은 저장소)
+  (function () {
+    var key = 'modelfind-favorites', saved = [];
+    try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+    document.querySelectorAll('.mx-fav').forEach(function (btn) {
+      var id = btn.dataset.id;
+      btn.setAttribute('aria-pressed', saved.indexOf(id) > -1 ? 'true' : 'false');
+      btn.addEventListener('click', function () {
+        var on = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        saved = saved.filter(function (x) { return x !== id; });
+        if (on) saved.push(id);
+        try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {}
+      });
+    });
+  })();
+</script>
+{% endblock %}
+
+{% block credits %}
+<p class="footer-credit">{{ t('credit_directory') }}</p>
+{% endblock %}

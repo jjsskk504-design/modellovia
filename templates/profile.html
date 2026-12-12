@@ -1,0 +1,495 @@
+{% extends "base.html" %}
+{% block title %}{{ t('title_profile') }}{% endblock %}
+
+{% macro num(v) -%}{{ ('%g' % v) if v is not none else '' }}{%- endmacro %}
+{% from '_mp.html' import icon, side with context %}
+
+{% macro panel_head(n) -%}
+<div class="mp-panel-head">
+  <h2 class="mp-panel-title">{{ n }}. {{ t('mp_step' ~ n) }}</h2>
+  <span class="mp-slash" aria-hidden="true">/</span>
+  <p class="mp-panel-desc">{{ t('mp_desc' ~ n) }}{% if n == 1 %} <span class="mp-req">{{ t('mp_required') }}</span>{% endif %}</p>
+  <span class="mp-panel-count">{{ '%02d' % n }} / 05</span>
+</div>
+{%- endmacro %}
+
+{% block content %}
+{% set name = session.get('display_name') or '' %}
+{% set photo = url_for('static', filename=profile.profile_photo_url) if profile and profile.profile_photo_url else '' %}
+{% set steps = [t('mp_step1'), t('mp_step2'), t('mp_step3'), t('mp_step4'), t('mp_step5')] %}
+{% set image_files = portfolio_files|selectattr('file_type', 'in', image_types)|list %}
+<div class="mp-page" data-saved="{{ 1 if profile else 0 }}">
+
+  {# ---------- 왼쪽: MY PAGE 사이드바 (공통) ---------- #}
+  {{ side('profile') }}
+
+  {# ---------- 가운데: 제목 · 완성도 · 단계 · 작성 폼 ---------- #}
+  <section class="mp-main">
+  <header class="mp-hero">
+    <img class="mp-hero-img" src="{{ url_for('static', filename='images/hero-model.jpg') }}" alt="" width="2000" height="2800">
+    <p class="mp-kicker">PROFILE SETUP</p>
+    <h1 class="mp-title">MY PROFILE</h1>
+    <p class="mp-lead">{{ t('mp_lead') }}</p>
+
+    <div class="mp-progress">
+      <p class="mp-progress-label">{{ t('mp_completion') }}</p>
+      <strong class="mp-progress-num" data-pv-percent>{{ completion }}%</strong>
+      <div class="mp-bar" role="progressbar" aria-label="{{ t('mp_completion') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ completion }}"><span data-pv-bar style="width: {{ completion }}%"></span></div>
+      <span class="mp-progress-steps" data-pv-steps>{{ t('mp_steps_done', n=steps_done|length) }}</span>
+    </div>
+
+    <ol class="mp-stepper">
+      {% for s in steps %}
+      <li><button type="button" data-go="{{ loop.index }}" aria-label="{{ t('mp_step_label', n=loop.index, name=s) }}" {% if loop.index in steps_done %}data-done="1"{% endif %}><span class="mp-dot"><span class="mp-dot-n">{{ loop.index }}</span>{{ icon('check') }}</span><span class="mp-step-name">{{ s }}</span></button></li>
+      {% endfor %}
+    </ol>
+  </header>
+
+    {% if error %}<p class="mp-msg error" role="alert">{{ error }}</p>{% endif %}
+    {% if success %}<p class="mp-msg success" role="status">{{ success }}</p>{% endif %}
+
+    <form class="mp-form" id="mp-form" method="POST" action="{{ url_for('profile') }}" enctype="multipart/form-data" novalidate>
+      {# 입력칸에서 Enter를 눌러도 아래 삭제 버튼이 아니라 저장이 실행되도록 맨 앞에 둔 기본 버튼 #}
+      <button class="sr-only" type="submit" tabindex="-1" aria-hidden="true">{{ t('save_profile') }}</button>
+      <input type="hidden" name="style_tags_sent" value="1">
+
+      {# 1단계: 기본 정보 #}
+      <div class="mp-box mp-panel" data-step="1" id="step-1">
+        {{ panel_head(1) }}
+        <div class="mp-grid">
+          <label class="mp-field"><span class="mp-label">{{ t('gender') }} <b>*</b></span>
+            <select name="gender" data-pv="gender" data-required>
+              <option value="">{{ t('select') }}</option>
+              {# 저장 값은 기존 DB 값(한국어) 그대로, 화면 표시만 번역 #}
+              {% for value, key in [('남성', 'gender_male'), ('여성', 'gender_female'), ('기타', 'gender_other')] %}
+              <option value="{{ value }}" {% if profile and profile.gender == value %}selected{% endif %}>{{ t(key) }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="mp-field">{{ t('mp_birth_year') }}
+            <select name="birth_year" data-pv="birth_year">
+              <option value="">{{ t('select') }}</option>
+              {% for y in birth_years %}<option value="{{ y }}" {% if profile and profile.birth_year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="mp-field">{{ t('mp_nationality') }}
+            <select name="nationality" data-pv="nationality">
+              <option value="">{{ t('select') }}</option>
+              {% for code in nationalities %}<option value="{{ code }}" {% if profile and profile.nationality == code %}selected{% endif %}>{{ t('nat_' ~ code) }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="mp-field"><span class="mp-label">{{ t('height_cm') }} <b>*</b></span>
+            <input type="number" name="height_cm" min="1" max="250" data-pv="height_cm" data-required
+                   value="{{ profile.height_cm if profile and profile.height_cm else '' }}" placeholder="{{ t('height_ph') }}">
+          </label>
+          <label class="mp-field"><span class="mp-label">{{ t('weight_kg') }} <b>*</b></span>
+            <input type="number" name="weight_kg" min="1" max="300" step="0.01" data-pv="weight_kg" data-required
+                   value="{{ num(profile.weight_kg) if profile }}" placeholder="{{ t('weight_ph') }}">
+          </label>
+          <div class="mp-field">
+            <span id="regions-label">{{ t('mp_regions') }}</span>
+            <div class="mp-tags" data-regions>
+              {% for r in regions %}<span class="mp-tag">{{ t('region_' ~ r) }}<input type="hidden" name="activity_regions" value="{{ r }}"><button type="button" aria-label="{{ t('mp_region_remove', name=t('region_' ~ r)) }}" data-remove>×</button></span>{% endfor %}
+              <select aria-labelledby="regions-label" data-region-add>
+                <option value="">{{ t('mp_region_add') }}</option>
+                {% for r in all_regions %}<option value="{{ r }}" {% if r in regions %}hidden{% endif %}>{{ t('region_' ~ r) }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <fieldset class="mp-langs">
+          <legend>{{ t('mp_languages') }}</legend>
+          {% for code in all_langs %}
+          <label class="mp-check"><input type="checkbox" name="languages" value="{{ code }}" {% if code in spoken %}checked{% endif %}><span>{{ t('lang_' ~ code) }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <div class="mp-guide">
+          <p>{{ icon('info') }} {{ t('mp_guide') }}</p>
+          <ul><li>{{ t('mp_guide1_a') }}</li><li>{{ t('mp_guide1_b') }}</li></ul>
+        </div>
+        <p class="mp-step-error" role="alert" hidden></p>
+        <div class="mp-actions"><button class="mp-prev" type="button" disabled>← {{ t('mp_prev') }}</button><button class="mp-next" type="button" data-next>{{ t('mp_next') }} <span aria-hidden="true">→</span></button></div>
+      </div>
+
+      {# 2단계: 신체 사이즈 #}
+      <div class="mp-box mp-panel" data-step="2" id="step-2">
+        {{ panel_head(2) }}
+        <div class="mp-grid">
+          <label class="mp-field">{{ t('bust') }}<input type="number" name="bust_cm" min="1" step="0.01" data-pv="bust_cm" value="{{ num(profile.bust_cm) if profile }}"></label>
+          <label class="mp-field">{{ t('waist') }}<input type="number" name="waist_cm" min="1" step="0.01" data-pv="waist_cm" value="{{ num(profile.waist_cm) if profile }}"></label>
+          <label class="mp-field">{{ t('hip') }}<input type="number" name="hip_cm" min="1" step="0.01" data-pv="hip_cm" value="{{ num(profile.hip_cm) if profile }}"></label>
+          <label class="mp-field">{{ t('shoe_size') }}<input type="number" name="shoe_size_mm" min="150" max="350" step="5" value="{{ profile.shoe_size_mm if profile and profile.shoe_size_mm else '' }}" placeholder="{{ t('shoe_ph') }}"></label>
+        </div>
+        <div class="mp-guide"><p>{{ icon('info') }} {{ t('mp_guide') }}</p><ul><li>{{ t('mp_guide2') }}</li></ul></div>
+        <div class="mp-actions"><button class="mp-prev" type="button" data-prev>← {{ t('mp_prev') }}</button><button class="mp-next" type="button" data-next>{{ t('mp_next') }} <span aria-hidden="true">→</span></button></div>
+      </div>
+
+      {# 3단계: 모델 경력 및 방향 #}
+      <div class="mp-box mp-panel" data-step="3" id="step-3">
+        {{ panel_head(3) }}
+        <div class="mp-grid two">
+          <label class="mp-field">{{ t('experience') }}
+            <select name="experience_level" data-pv="experience_level">
+              <option value="">{{ t('select') }}</option>
+              {% for value, key in [('신인 모델', 'exp_new'), ('경력 1년 미만', 'exp_under1'), ('경력 1~3년', 'exp_1to3'), ('경력 3년 이상', 'exp_3plus')] %}
+              <option value="{{ value }}" {% if profile and profile.experience_level == value %}selected{% endif %}>{{ t(key) }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <fieldset class="mp-chips">
+          <legend>{{ t('mp_fields') }}</legend>
+          {% for tag in style_tags %}
+          <label class="mp-chip"><input type="checkbox" name="style_tags" value="{{ tag.tag_id }}" {% if tag.tag_id in selected_tags %}checked{% endif %}><span>{{ tag.tag_name if lang == 'ko' else tag.tag_code.replace('_', ' ').title() }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <label class="mp-field">{{ t('direction') }}
+          <textarea name="desired_model_direction" rows="3" data-pv="desired_model_direction" placeholder="{{ t('direction_ph') }}">{{ profile.desired_model_direction if profile and profile.desired_model_direction else '' }}</textarea>
+        </label>
+        <label class="mp-field">{{ t('intro') }}
+          <textarea name="introduction" rows="4" data-pv="introduction" placeholder="{{ t('intro_ph') }}">{{ profile.introduction if profile and profile.introduction else '' }}</textarea>
+        </label>
+        <div class="mp-guide"><p>{{ icon('info') }} {{ t('mp_guide') }}</p><ul><li>{{ t('mp_guide3') }}</li></ul></div>
+        <div class="mp-actions"><button class="mp-prev" type="button" data-prev>← {{ t('mp_prev') }}</button><button class="mp-next" type="button" data-next>{{ t('mp_next') }} <span aria-hidden="true">→</span></button></div>
+      </div>
+
+      {# 4단계: 사진 및 포트폴리오 #}
+      <div class="mp-box mp-panel" data-step="4" id="step-4">
+        {{ panel_head(4) }}
+        <div class="mp-upload-row">
+          <div class="mp-photo-slot" data-pv-photo-slot>
+            {% if photo %}<img src="{{ photo }}" alt="{{ t('my_photo_alt') }}">{% else %}<span>{{ t('mp_no_photo') }}</span>{% endif %}
+          </div>
+          <div class="mp-upload-body">
+            <h3>{{ t('profile_photo') }}</h3>
+            <label class="mp-file">{{ t('choose_photo') }}
+              <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-photo-input>
+            </label>
+            {% if photo %}
+            {# 별도 폼(delete-photo-form)으로 보내 프로필 저장과 섞이지 않게 함 #}
+            <button class="mp-danger" type="submit" form="delete-photo-form" onclick='return confirm({{ t("confirm_delete_photo")|tojson }});'>{{ t('delete_photo') }}</button>
+            {% endif %}
+          </div>
+        </div>
+        <h3 class="mp-sub">{{ t('portfolio') }}</h3>
+        <label class="mp-file">{{ t('choose_portfolio') }}
+          <input type="file" name="portfolio_files" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" data-portfolio-input>
+        </label>
+        <p class="mp-hint">{{ t('portfolio_hint') }}</p>
+        {% if portfolio_files %}
+        <p class="mp-hint">{{ t('portfolio_count', n=portfolio_files|length) }}</p>
+        <ul class="mp-files" data-zoom-group>
+          {% for file in portfolio_files %}
+          <li>
+            <a href="{{ url_for('static', filename=file.file_url) }}" target="_blank" rel="noopener"{% if file.file_type|lower in image_types %} data-zoom aria-label="{{ t('pf_open', name=file.file_name) }}"{% endif %}>
+              {% if file.file_type|lower in image_types %}<img src="{{ url_for('static', filename=file.file_url) }}" alt="{{ file.file_name }}">{% else %}<span class="mp-pdf">PDF</span>{% endif %}
+            </a>
+            <span class="mp-file-name">{{ file.file_name }}</span>
+            {# 개별 삭제: 바깥 프로필 폼의 전송 주소와 방식을 바꿔 기존 삭제 라우트로 보냄 #}
+            <button class="mp-danger" type="submit" formaction="{{ url_for('delete_portfolio', portfolio_id=file.portfolio_id) }}" formmethod="POST" formnovalidate
+                    aria-label="{{ t('delete_file', name=file.file_name) }}" onclick='return confirm({{ t("confirm_delete_file")|tojson }});'>{{ t('delete') }}</button>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mp-hint">{{ t('no_portfolio_mine') }}</p>
+        {% endif %}
+        <div class="mp-actions"><button class="mp-prev" type="button" data-prev>← {{ t('mp_prev') }}</button><button class="mp-next" type="button" data-next>{{ t('mp_next') }} <span aria-hidden="true">→</span></button></div>
+      </div>
+
+      {# 5단계: 공개 설정 및 저장 #}
+      <div class="mp-box mp-panel" data-step="5" id="step-5">
+        {{ panel_head(5) }}
+        <div class="mp-grid two">
+          <label class="mp-field">{{ t('mp_name_en') }}
+            <input type="text" name="name_en" maxlength="100" data-pv="name_en" value="{{ profile.name_en if profile and profile.name_en else '' }}" placeholder="{{ t('mp_name_en_ph') }}">
+          </label>
+        </div>
+        <fieldset class="mp-langs">
+          <legend>{{ t('visibility') }}</legend>
+          <label class="mp-check"><input type="checkbox" name="is_public" value="1" data-pv="is_public" {% if profile and profile.is_public %}checked{% endif %}><span>{{ t('make_public') }}</span></label>
+        </fieldset>
+        <div class="mp-guide"><p>{{ icon('info') }} {{ t('mp_guide') }}</p><ul><li>{{ t('mp_guide5') }}</li></ul></div>
+        <div class="mp-actions"><button class="mp-prev" type="button" data-prev>← {{ t('mp_prev') }}</button><button class="mp-next" type="submit">{{ t('save_profile') }} <span aria-hidden="true">→</span></button></div>
+      </div>
+    </form>
+
+    {% if photo %}
+    <form id="delete-photo-form" method="POST" action="{{ url_for('delete_profile_photo') }}"></form>
+    {% endif %}
+  </section>
+
+  {# ---------- 오른쪽: 실시간 미리보기 ---------- #}
+  <aside class="mp-preview" aria-label="{{ t('mp_preview') }}">
+    <div class="mp-box mp-card" data-pv-card>
+      <div class="mp-card-photo" data-pv-photo>{% if photo %}<img src="{{ photo }}" alt="{{ t('my_photo_alt') }}">{% else %}<span>{{ name[:1] }}</span>{% endif %}</div>
+      <p class="mp-card-id"><span class="mp-card-name">{{ name }}</span> <span class="mp-card-en" data-pv-text="name_en" data-empty=" ">{{ (profile.name_en or '')|upper if profile }}</span></p>
+      <span class="mp-card-status" data-pv-public data-on="{{ t('mp_status_public') }}" data-off="{{ t('mp_status_private') }}">{{ t('mp_status_public') if profile and profile.is_public else t('mp_status_private') }}</span>
+      <p class="mp-card-meta"><span class="mp-card-tags" data-pv-tags data-empty="{{ t('mp_role') }}">{% for tag in style_tags if tag.tag_id in selected_tags %}<span>{{ tag.tag_name if lang == 'ko' else tag.tag_code.replace('_', ' ').title() }}</span>{% endfor %}</span><span class="mp-card-bar" aria-hidden="true">|</span><span data-pv-regions>-</span></p>
+      <dl class="mp-card-rows">
+        <div><dt>{{ icon('height') }}{{ t('mp_height') }}</dt><dd><span data-pv-text="height_cm">{{ profile.height_cm if profile and profile.height_cm else '-' }}</span> cm</dd></div>
+        <div><dt>{{ icon('weight') }}{{ t('mp_weight') }}</dt><dd><span data-pv-text="weight_kg">{{ num(profile.weight_kg) if profile and profile.weight_kg else '-' }}</span> kg</dd></div>
+        <div><dt>{{ icon('globe') }}{{ t('mp_nationality') }}</dt><dd data-pv-text="nationality">{{ t('nat_' ~ profile.nationality) if profile and profile.nationality else '-' }}</dd></div>
+        <div><dt>{{ icon('pin') }}{{ t('mp_regions') }}</dt><dd data-pv-regions>-</dd></div>
+        <div><dt>{{ icon('globe') }}{{ t('mp_languages') }}</dt><dd data-pv-langs>-</dd></div>
+      </dl>
+      <div class="mp-card-section">
+        <h3>{{ t('portfolio') }} (<span data-pv-portfolio-count>{{ portfolio_files|length }}</span>)</h3>
+        <div class="mp-thumbs-wrap">
+          <div class="mp-thumbs" data-pv-portfolio data-zoom-group>
+            {% for f in image_files %}<img src="{{ url_for('static', filename=f.file_url) }}" alt="{{ f.file_name }}" data-zoom tabindex="0" role="button" aria-label="{{ t('pf_open', name=f.file_name) }}">{% endfor %}
+          </div>
+          <button class="mp-thumbs-more" type="button" aria-label="{{ t('mp_more_portfolio') }}" data-thumbs-more>›</button>
+        </div>
+        <p class="mp-empty" data-pv-portfolio-empty {% if image_files %}hidden{% endif %}>{{ t('no_portfolio_mine') }}</p>
+      </div>
+      <div class="mp-card-section">
+        <h3>{{ t('mp_intro') }}</h3>
+        <p class="mp-card-intro" data-pv-text="introduction" data-empty="{{ t('mp_no_intro') }}">{{ profile.introduction if profile and profile.introduction else t('mp_no_intro') }}</p>
+      </div>
+      <button class="mp-full" type="button" data-open-preview>{{ t('mp_full') }} <span aria-hidden="true">→</span></button>
+    </div>
+  </aside>
+
+  <button class="mp-fab" type="button" data-open-preview>{{ icon('eye') }}{{ t('mp_preview_btn') }}</button>
+
+  {# 전체 프로필 보기 (모바일 미리보기도 이 창을 사용) #}
+  <dialog class="mp-dialog" id="mp-dialog" aria-label="{{ t('mp_preview') }}">
+    <div class="mp-dialog-body" data-dialog-body></div>
+    <dl class="mp-card-rows mp-dialog-more">
+      <div><dt>{{ t('gender') }}</dt><dd data-pv-text="gender">-</dd></div>
+      <div><dt>{{ t('mp_birth_year') }}</dt><dd data-pv-text="birth_year">-</dd></div>
+      <div><dt>{{ t('mp_regions') }}</dt><dd data-pv-regions>-</dd></div>
+      <div><dt>{{ t('mp_languages') }}</dt><dd data-pv-langs>-</dd></div>
+      <div><dt>{{ t('bust') }} / {{ t('waist') }} / {{ t('hip') }}</dt><dd><span data-pv-text="bust_cm">-</span> / <span data-pv-text="waist_cm">-</span> / <span data-pv-text="hip_cm">-</span></dd></div>
+      <div><dt>{{ t('experience') }}</dt><dd data-pv-text="experience_level">-</dd></div>
+      <div><dt>{{ t('direction') }}</dt><dd data-pv-text="desired_model_direction">-</dd></div>
+      <div><dt>{{ t('visibility') }}</dt><dd data-pv-public data-on="{{ t('mp_public') }}" data-off="{{ t('mp_private') }}">-</dd></div>
+    </dl>
+    <form method="dialog"><button class="mp-next" type="submit">{{ t('mp_close') }}</button></form>
+  </dialog>
+
+  {# 포트폴리오 사진 크게 보기: 저장된 원본 파일 그대로, 화면 안에 전체가 보이게(contain) #}
+  <dialog class="pf-lightbox" id="mp-lightbox" aria-label="{{ t('pf_view') }}">
+    <div class="pf-lb-top">
+      <p class="pf-lb-caption" data-lb-caption></p>
+      <span class="pf-lb-count" data-lb-count></span>
+      <button class="pf-lb-close" type="button" data-lb-close aria-label="{{ t('pf_close') }}">{{ icon('close') }}</button>
+    </div>
+    <div class="pf-lb-stage">
+      <button class="pf-lb-nav" type="button" data-lb-step="-1" aria-label="{{ t('pf_prev') }}">‹</button>
+      <img data-lb-img alt="">
+      <button class="pf-lb-nav" type="button" data-lb-step="1" aria-label="{{ t('pf_next') }}">›</button>
+    </div>
+  </dialog>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('mp-form');
+  if (!form) return;
+  var page = document.querySelector('.mp-page');
+  var panels = [].slice.call(form.querySelectorAll('.mp-panel'));
+  var stepBtns = [].slice.call(document.querySelectorAll('[data-go]'));
+  var current = 1, KEY = 'mp-step', T = {{ {'steps_done': t('mp_steps_done', n='{n}'), 'need': t('mp_need_fields', fields='{f}'), 'sep': t('field_sep')}|tojson }};
+
+  // ----- 단계 이동 -----
+  function show(n) {
+    current = Math.min(Math.max(n, 1), panels.length);
+    panels.forEach(function (p) { p.hidden = +p.dataset.step !== current; });
+    stepBtns.forEach(function (b) {
+      var on = +b.dataset.go === current;
+      b.classList.toggle('is-current', on);
+      if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    try { sessionStorage.setItem(KEY, current); } catch (e) {}
+  }
+  function missing(panel) {
+    return [].slice.call(panel.querySelectorAll('[data-required]')).filter(function (el) { return !el.value.trim(); });
+  }
+  function next() {
+    var panel = panels[current - 1], miss = missing(panel), box = panel.querySelector('.mp-step-error');
+    if (miss.length) {  // 필수 항목이 비어 있으면 안내하고 그 칸으로 이동
+      var names = miss.map(function (el) { return el.closest('label').querySelector('.mp-label').textContent.replace('*', '').trim(); });
+      if (box) { box.textContent = T.need.replace('{f}', names.join(T.sep)); box.hidden = false; }
+      miss[0].focus();
+      return;
+    }
+    if (box) box.hidden = true;
+    show(current + 1);
+    panels[current - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  stepBtns.forEach(function (b) { b.addEventListener('click', function () { show(+b.dataset.go); }); });
+  form.addEventListener('click', function (e) {
+    if (e.target.closest('[data-next]')) next();
+    if (e.target.closest('[data-prev]')) show(current - 1);
+  });
+  // 입력칸에서 Enter: 저장하지 않고 다음 단계로 (마지막 단계에서만 저장)
+  form.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox]):not([type=file]), select') && current < panels.length) {
+      e.preventDefault(); next();
+    }
+  });
+
+  // ----- 활동 가능 지역 태그 -----
+  var regionBox = form.querySelector('[data-regions]'), regionSel = form.querySelector('[data-region-add]');
+  regionSel.addEventListener('change', function () {
+    var opt = regionSel.selectedOptions[0];
+    if (!opt.value) return;
+    var tag = document.createElement('span');
+    tag.className = 'mp-tag';
+    tag.innerHTML = '<input type="hidden" name="activity_regions"><button type="button" data-remove>×</button>';
+    tag.insertBefore(document.createTextNode(opt.textContent), tag.firstChild);
+    tag.querySelector('input').value = opt.value;
+    tag.querySelector('button').setAttribute('aria-label', opt.textContent + ' ×');
+    regionBox.insertBefore(tag, regionSel);
+    opt.hidden = true; regionSel.value = '';
+    update();
+  });
+  regionBox.addEventListener('click', function (e) {
+    if (!e.target.matches('[data-remove]')) return;
+    var tag = e.target.parentNode, val = tag.querySelector('input').value;
+    [].forEach.call(regionSel.options, function (o) { if (o.value === val) o.hidden = false; });
+    tag.remove(); update();
+  });
+
+  // ----- 실시간 미리보기 -----
+  var objectUrls = [];
+  function shown(el) {
+    if (el.type === 'checkbox') return el.checked;
+    if (el.tagName === 'SELECT') return el.value ? el.selectedOptions[0].textContent.trim() : '';
+    return el.value.trim();
+  }
+  function setText(key, value) {
+    document.querySelectorAll('[data-pv-text="' + key + '"]').forEach(function (n) {
+      n.textContent = value || n.dataset.empty || '-';
+    });
+  }
+  function photoSrc() {
+    var f = form.querySelector('[data-photo-input]').files[0];
+    if (f && /^image\//.test(f.type)) return URL.createObjectURL(f);
+    var img = document.querySelector('[data-pv-photo-slot] img');
+    return img ? img.getAttribute('src') : '';
+  }
+  function update() {
+    form.querySelectorAll('[data-pv]').forEach(function (el) {
+      var key = el.dataset.pv, v = shown(el);
+      if (key === 'name_en') v = v.toUpperCase();
+      if (key !== 'is_public') setText(key, v);
+    });
+    var isPub = form.querySelector('[name=is_public]').checked;
+    document.querySelectorAll('[data-pv-public]').forEach(function (n) { n.textContent = isPub ? n.dataset.on : n.dataset.off; });
+    var regions = [].map.call(regionBox.querySelectorAll('.mp-tag'), function (t) { return t.firstChild.textContent; });
+    document.querySelectorAll('[data-pv-regions]').forEach(function (n) { n.textContent = regions.join(', ') || '-'; });
+    var langs = [].map.call(form.querySelectorAll('[name=languages]:checked'), function (c) { return c.nextElementSibling.textContent; });
+    document.querySelectorAll('[data-pv-langs]').forEach(function (n) { n.textContent = langs.join(', ') || '-'; });
+    var tags = [].map.call(form.querySelectorAll('[name=style_tags]:checked'), function (c) { return c.nextElementSibling.textContent; });
+    document.querySelectorAll('[data-pv-tags]').forEach(function (box) {
+      box.innerHTML = '';
+      tags.forEach(function (name) { var s = document.createElement('span'); s.textContent = name; box.appendChild(s); });
+    });
+    // 포트폴리오: 저장된 사진 + 방금 고른 사진
+    var picked = [].slice.call(form.querySelector('[data-portfolio-input]').files);
+    var thumbs = document.querySelector('[data-pv-portfolio]');
+    thumbs.querySelectorAll('[data-new]').forEach(function (n) { n.remove(); });
+    objectUrls.forEach(URL.revokeObjectURL); objectUrls = [];
+    picked.filter(function (f) { return /^image\//.test(f.type); }).forEach(function (f) {
+      var img = document.createElement('img'), u = URL.createObjectURL(f);
+      objectUrls.push(u); img.src = u; img.alt = f.name; img.dataset.new = '1'; img.dataset.zoom = ''; img.tabIndex = 0; img.setAttribute('role', 'button'); thumbs.appendChild(img);
+    });
+    var saved = {{ portfolio_files|length }}, total = saved + picked.length;
+    document.querySelectorAll('[data-pv-portfolio-count]').forEach(function (n) { n.textContent = total; });
+    document.querySelector('[data-pv-portfolio-empty]').hidden = thumbs.children.length > 0;
+    // 완성도 (app.py profile_completion과 같은 기준)
+    var v = function (n) { var el = form.querySelector('[name=' + n + ']'); return el && el.value.trim() !== ''; };
+    var hasPhoto = !!photoSrc();
+    var groups = [
+      [v('gender'), v('birth_year'), v('nationality'), v('height_cm'), v('weight_kg'), regions.length > 0, langs.length > 0],
+      [v('bust_cm'), v('waist_cm'), v('hip_cm')],
+      [v('experience_level'), tags.length > 0, v('desired_model_direction'), v('introduction')],
+      [hasPhoto, total > 0],
+      [v('name_en'), page.dataset.saved === '1']
+    ];
+    var all = [].concat.apply([], groups), filled = all.filter(Boolean).length, pct = Math.round(filled * 100 / all.length);
+    var done = groups.map(function (g) { return g.every(Boolean); });
+    document.querySelector('[data-pv-percent]').textContent = pct + '%';
+    document.querySelector('[data-pv-bar]').style.width = pct + '%';
+    document.querySelector('.mp-bar').setAttribute('aria-valuenow', pct);
+    document.querySelector('[data-pv-steps]').textContent = T.steps_done.replace('{n}', done.filter(Boolean).length);
+    stepBtns.forEach(function (b, i) { if (done[i]) b.dataset.done = '1'; else delete b.dataset.done; });
+  }
+  form.addEventListener('input', update);
+  form.addEventListener('change', update);
+
+  // 프로필 사진: 고르면 미리보기·사이드바·4단계 칸에 바로 표시
+  form.querySelector('[data-photo-input]').addEventListener('change', function () {
+    var f = this.files[0];
+    if (!f || !/^image\//.test(f.type)) return;
+    var u = URL.createObjectURL(f);
+    ['[data-pv-photo]', '[data-pv-photo-slot]'].forEach(function (sel) {
+      var box = document.querySelector(sel); box.innerHTML = '';
+      var img = document.createElement('img'); img.src = u; img.alt = ''; box.appendChild(img);
+    });
+    update();
+  });
+
+  // 포트폴리오 썸네일 넘기기
+  document.querySelector('[data-thumbs-more]').addEventListener('click', function () {
+    var box = document.querySelector('[data-pv-portfolio]'); box.scrollBy({ left: box.clientWidth * 0.8, behavior: 'smooth' });
+  });
+
+  // 전체 프로필 보기 / 모바일 미리보기 (같은 창)
+  var dialog = document.getElementById('mp-dialog');
+  document.querySelectorAll('[data-open-preview]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var card = document.querySelector('[data-pv-card]').cloneNode(true);
+      card.querySelectorAll('.mp-card-head button, .mp-full, [data-thumbs-more]').forEach(function (n) { n.remove(); });
+      var body = dialog.querySelector('[data-dialog-body]'); body.innerHTML = ''; body.appendChild(card);
+      if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
+    });
+  });
+  dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+
+  // 포트폴리오 사진 크게 보기 (4단계 목록 · 미리보기 · 전체 프로필 보기 창). ESC는 dialog가 기본으로 닫음
+  var lb = document.getElementById('mp-lightbox'), lbImg = lb.querySelector('[data-lb-img]'), lbList = [], lbAt = 0;
+  function zoomSrc(el) { return el.tagName === 'A' ? el.getAttribute('href') : el.getAttribute('src'); }
+  function zoomName(el) { var img = el.tagName === 'IMG' ? el : el.querySelector('img'); return img ? img.alt : ''; }
+  function lbShow(i) {
+    lbAt = (i + lbList.length) % lbList.length;
+    lbImg.src = zoomSrc(lbList[lbAt]); lbImg.alt = zoomName(lbList[lbAt]);
+    lb.querySelector('[data-lb-caption]').textContent = zoomName(lbList[lbAt]);
+    lb.querySelector('[data-lb-count]').textContent = (lbAt + 1) + ' / ' + lbList.length;
+    lb.querySelectorAll('.pf-lb-nav').forEach(function (b) { b.hidden = lbList.length < 2; });
+  }
+  function lbOpen(el) {
+    var group = el.closest('[data-zoom-group]');
+    lbList = [].slice.call((group || document).querySelectorAll('[data-zoom]'));
+    lbShow(lbList.indexOf(el));
+    lb.showModal();
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-zoom]');
+    if (!el) return;
+    e.preventDefault(); lbOpen(el);
+  });
+  document.addEventListener('keydown', function (e) {
+    var el = e.target.closest && e.target.closest('[data-zoom]');
+    if (el && (e.key === 'Enter' || e.key === ' ') && el.tagName !== 'A') { e.preventDefault(); lbOpen(el); }
+  });
+  lb.querySelectorAll('[data-lb-step]').forEach(function (b) { b.addEventListener('click', function () { lbShow(lbAt + +b.dataset.lbStep); }); });
+  lb.querySelector('[data-lb-close]').addEventListener('click', function () { lb.close(); });
+  lb.addEventListener('click', function (e) { if (e.target === lb || e.target.classList.contains('pf-lb-stage')) lb.close(); });
+  lb.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') lbShow(lbAt - 1);
+    if (e.key === 'ArrowRight') lbShow(lbAt + 1);
+  });
+
+
+  // 저장·삭제 뒤 돌아오면 보던 단계로
+  var start = 1;
+  try { if (location.search) start = +sessionStorage.getItem(KEY) || 1; } catch (e) {}
+  show(start);
+  update();
+})();
+</script>
+{% endblock %}

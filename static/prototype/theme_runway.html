@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MODEL FIND 런웨이</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Gothic+A1:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fbf1f3}
+*{box-sizing:border-box}
+a{color:#1d0710}a:hover{color:#5d3a45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #1d0710;outline-offset:2px}
+.wrap{width:100%;max-width:1520px;margin:0 auto;padding-inline:clamp(16px,3vw,44px)}
+.display{font-family:'Gothic A1',sans-serif;font-weight:600;letter-spacing:-.065em;line-height:.84;margin:0}
+.eyebrow{font-family:'Gothic A1',sans-serif;font-size:13px;font-weight:600;letter-spacing:.08em;margin:0}
+.navb{min-height:44px;padding:0 2px;background:none;border:0;border-bottom:2px solid transparent;font-size:14px;font-weight:500}
+.cta{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;min-height:56px;padding:0 22px;background:var(--acc);border:1px solid #1d0710;color:#1d0710;font-weight:700;font-size:15px}
+.cta:hover{background:#1d0710;color:var(--acc)}
+.ghost{min-height:44px;padding:0 16px;background:transparent;border:1px solid #1d0710;font-weight:500;font-size:14px}
+.ghost:hover{background:#1d0710;color:#ffffff}
+.danger{min-height:44px;padding:0 16px;background:#ffffff;border:1px solid #b3261e;color:#b3261e;font-weight:500;font-size:14px}
+.danger:hover{background:#b3261e;color:#ffffff}
+.field{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:700;min-width:0}
+.field input,.field select,.field textarea{width:100%;min-height:50px;padding:12px 14px;background:#ffffff;border:1px solid #1d0710;border-radius:0;font-size:15px;font-weight:400}
+.chip{min-height:44px;padding:0 18px;border:1px solid #1d0710;font-size:14px;font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));padding:0 1px 1px 0}
+.tile{display:flex;flex-direction:column;justify-content:space-between;gap:56px;min-height:320px;margin:0 -1px -1px 0;padding:22px;background:#fbf1f3;border:1px solid #1d0710;text-align:left;transition:background-color .18s ease}
+.tile:hover{background:var(--acc)}
+.tilemark{font-family:'Gothic A1',sans-serif;font-size:112px;font-weight:600;line-height:.78;letter-spacing:-.075em}
+.tilebody{display:flex;flex-direction:column;gap:6px}
+.tilename{font-family:'Gothic A1',sans-serif;font-size:25px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.tilemeta{color:#5d3a45;font-size:14px;line-height:1.5}
+.tile:hover .tilemeta{color:#1d0710}
+.indexname{display:inline;padding:0;background:none;border:0;color:#fbf1f3;font-family:'Gothic A1',sans-serif;font-size:clamp(36px,5.6vw,84px);font-weight:600;letter-spacing:-.05em;line-height:1.14;text-align:left}
+.indexname:hover{color:var(--acc)}
+.indexname:focus-visible{outline-color:#fbf1f3}
+.ph{position:relative;display:block;overflow:hidden;background:#161616}
+.ph::before{content:"";position:absolute;inset:-25%;background:repeating-linear-gradient(96deg,#090909 0 16px,#333331 23px,#c9c9c3 29px,#5a5a55 34px,#090909 44px);transform:rotate(4deg)}
+.ph::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 70% 18%,rgba(255,255,255,.42),transparent 48%),linear-gradient(180deg,transparent 42%,rgba(0,0,0,.78))}
+.ph.v1::before{background:repeating-conic-gradient(from 150deg at 46% -12%,#090909 0 3deg,#6f6f69 4.5deg,#e2e2dc 5.6deg,#2b2b29 7deg,#090909 9deg)}
+.ph.v2::before{background:repeating-radial-gradient(ellipse 130% 85% at 15% 115%,#090909 0 20px,#65655f 29px,#e6e6e0 35px,#2b2b29 43px,#090909 54px)}
+.ph.crop::before{transform:scale(1.7) rotate(4deg)}
+.heroword{font-size:20vw;white-space:nowrap}
+.heroimg{aspect-ratio:4/5}
+.herocover{min-height:460px}
+@media (min-width:861px){.heroword{font-size:clamp(84px,12.2vw,190px)}.heroimg{aspect-ratio:auto;min-height:520px}.herocover{min-height:700px}}
+.tile:nth-child(5n+1){background:#1d0710;color:#fbf1f3}
+.tile:nth-child(5n+1) .tilemeta{color:#f3cfd7}
+.tile:nth-child(5n+1):hover{background:var(--acc);color:#1d0710}
+.tile:nth-child(5n+1):hover .tilemeta{color:#1d0710}
+.phl{position:absolute;z-index:1;left:10px;bottom:9px;color:#ffffff;font-family:'Gothic A1',sans-serif;font-size:11px;font-weight:500;letter-spacing:.08em}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(16px,2.4vw,36px)}
+.herolow{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,2.4vw,36px)}
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:clamp(28px,4vw,64px);align-items:start}
+.matchgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:clamp(28px,4vw,64px);align-items:start}
+.rowline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 0;border-top:1px solid #1d0710}
+@media (max-width:860px){.hero,.herolow,.split,.matchgrid{grid-template-columns:minmax(0,1fr)}.tile{min-height:250px}.tilemark{font-size:88px}}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}}
+:root{--on:#ffffff}
+*{font-synthesis:none}
+.tile:hover,.tile:nth-child(5n+1):hover{color:var(--on)}
+.tile:hover .tilemeta,.tile:nth-child(5n+1):hover .tilemeta{color:var(--on)}
+.cta{color:var(--on)}
+.phl{display:none}
+div>span:has(>.indexname){display:inline-block}
+
+.display,.tilemark{font-family:'Gasoek One','Gothic A1',sans-serif;font-weight:400;letter-spacing:-.02em;line-height:1}
+.heroword{font-size:15vw}
+@media (min-width:861px){.heroword{font-size:clamp(70px,8.7vw,132px)}}
+.tilename,.indexname{font-weight:900}
+.tilemark{font-size:92px}
+.indexname:hover{color:#ff9db1}
+h2.eyebrow{color:#ffc4d0!important}
+.ph::after{background:#b90e36;mix-blend-mode:multiply}
+.herocover{background:#fbf1f3 radial-gradient(circle,#dfa9b6 0 5px,transparent 6px) 0 0/30px 30px}
+.ph.v1.crop.herocover::before{inset:0;background:#b90e36;clip-path:polygon(43% 0,57% 0,100% 100%,0 100%);transform:none}
+.ph.v1.crop.herocover::after{inset:0 auto 0 50%;width:3px;margin-left:-1.5px;background:repeating-linear-gradient(180deg,#ffd9e0 0 24px,transparent 24px 48px);mix-blend-mode:normal}
+.tile{border-radius:0}
+</style>
+</helmet>
+
+<div id="top" style="display: flex; flex-direction: column; min-height: 100vh; background: #fbf1f3; color: #1d0710; font-family: 'Gothic A1', sans-serif; word-break: keep-all; --acc: {{accent}}">
+
+  <header class="wrap" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 32px; padding-block: 18px">
+    <button onClick="{{goHome}}" aria-label="MODEL FIND 홈" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; background: none; border: 0">
+      <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M15 2 28 27H2Z"/><path d="M15 2 9 27M15 2l6 25M6 19h18"/></svg>
+      <span style="font-family: 'Gothic A1', sans-serif; font-size: 21px; font-weight: 600; letter-spacing: -0.04em">model find</span>
+    </button>
+    <nav aria-label="주요 메뉴" style="display: flex; flex-wrap: wrap; gap: 4px 28px">
+      <sc-for list="{{nav}}" as="item" hint-placeholder-count="4">
+        <button class="navb" onClick="{{item.go}}" style="border-bottom-color: {{item.line}}">{{item.label}}</button>
+      </sc-for>
+    </nav>
+  </header>
+
+  <main style="flex: 1 0 auto">
+    <sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+      <section class="wrap hero" style="padding-top: 8px">
+        <div style="display: flex; flex-direction: column; gap: clamp(24px, 2.4vw, 36px); min-width: 0">
+          <h1 class="display heroword">model <span>find</span><span style="color: {{accent}}; -webkit-text-stroke: 2px #1d0710">.</span></h1>
+          <div class="herolow">
+            <div class="ph crop heroimg" role="img" aria-label="모델 사진 자리"><span class="phl">PHOTO</span></div>
+            <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 24px">
+              <div style="display: flex; flex-direction: column; gap: 18px">
+                <p style="margin: 0; font-size: clamp(17px, 1.5vw, 21px); font-weight: 500; line-height: 1.5">내 프로필에 맞는 국내 패션 모델 에이전시를 찾고, 한곳에서 지원하세요.</p>
+                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+                  <div class="ph v1" role="img" aria-label="모델 사진 자리" style="aspect-ratio: 1 / 1"></div>
+                  <div class="ph v2" role="img" aria-label="모델 사진 자리" style="aspect-ratio: 1 / 1"></div>
+                  <div class="ph" role="img" aria-label="모델 사진 자리" style="aspect-ratio: 1 / 1"></div>
+                </div>
+              </div>
+              <button class="cta" onClick="{{goMatch}}" style="width: 100%">내게 맞는 에이전시 찾기 <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="ph v1 crop herocover" role="img" aria-label="대표 모델 인물 사진 자리"><span class="phl">COVER PHOTO</span></div>
+      </section>
+
+      <section class="wrap" style="padding-block: clamp(64px, 8vw, 120px)">
+        <p class="eyebrow">HOW IT WORKS</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0 clamp(16px, 2vw, 28px); margin-top: 24px">
+          <sc-for list="{{steps}}" as="item" hint-placeholder-count="3">
+            <div style="padding-block: 20px 36px; border-top: 1px solid #1d0710">
+              <p class="display" style="font-size: 64px">{{item.no}}</p>
+              <h2 style="margin: 28px 0 8px; font-size: 21px">{{item.title}}</h2>
+              <p style="margin: 0; color: #5d3a45; line-height: 1.65">{{item.body}}</p>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="background: #1d0710; color: #fbf1f3; padding-block: clamp(56px, 7vw, 104px)">
+        <div class="wrap">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 32px">
+            <h2 class="eyebrow" style="color: {{accent}}">{{agencyTotal}} AGENCIES IN SEOUL</h2>
+            <button class="ghost" onClick="{{goList}}" style="border-color: #fbf1f3; color: #fbf1f3">전체 에이전시 보기</button>
+          </div>
+          <div>
+            <sc-for list="{{indexList}}" as="item" hint-placeholder-count="14">
+              <span><button class="indexname" onClick="{{item.open}}">{{item.name}}</button><span aria-hidden="true" style="color: #77776f; font-family: 'Gothic A1', sans-serif; font-size: clamp(36px, 5.6vw, 84px); padding-inline: 0.22em">{{item.sep}}</span> </span>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
+      <section class="wrap" style="padding-block: 24px clamp(64px, 8vw, 120px)">
+        <h1 class="display" style="font-size: clamp(68px, 13vw, 200px)">agencies</h1>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; margin-top: 36px">
+          <label class="field">에이전시 검색<input type="search" value="{{q}}" onChange="{{onQ}}" placeholder="이름 또는 키워드"></label>
+          <label class="field">지역
+            <select value="{{loc}}" onChange="{{onLoc}}"><sc-for list="{{locs}}" as="o" hint-placeholder-count="4"><option value="{{o}}">{{o}}</option></sc-for></select>
+          </label>
+          <label class="field">전문 분야
+            <select value="{{spec}}" onChange="{{onSpec}}"><sc-for list="{{specsAll}}" as="o" hint-placeholder-count="4"><option value="{{o}}">{{o}}</option></sc-for></select>
+          </label>
+        </div>
+        <p aria-live="polite" style="margin: 32px 0 16px; font-size: 14px">검색 결과 <strong>{{resultCount}}</strong>개</p>
+        <sc-if value="{{hasResults}}" hint-placeholder-val="{{ true }}">
+          <div class="tiles">
+            <sc-for list="{{results}}" as="item" hint-placeholder-count="8">
+              <button class="tile" onClick="{{item.open}}">
+                <span class="tilemark" aria-hidden="true">{{item.mark}}</span>
+                <span class="tilebody">
+                  <span class="tilename">{{item.name}}</span>
+                  <span class="tilemeta">{{item.place}} · {{item.spec}}</span>
+                  <span class="tilemeta">{{item.modelText}}</span>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{noResults}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 56px 0; border-top: 1px solid #1d0710; display: flex; flex-direction: column; align-items: flex-start; gap: 16px">
+            <p style="margin: 0; font-size: 20px; font-weight: 700">조건에 맞는 에이전시가 없습니다.</p>
+            <button class="ghost" onClick="{{resetFilters}}">검색 조건 초기화</button>
+          </div>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isDetail}}" hint-placeholder-val="{{ false }}">
+      <section class="wrap" style="padding-block: 16px clamp(64px, 8vw, 120px)">
+        <button class="navb" onClick="{{goList}}">← 에이전시 목록</button>
+        <h1 class="display" style="margin-top: 20px; font-size: clamp(46px, 10vw, 160px); line-height: 0.92; overflow-wrap: anywhere">{{agency.name}}</h1>
+        <div class="split" style="margin-top: 44px">
+          <div style="display: flex; flex-direction: column; gap: 48px; min-width: 0">
+            <div>
+              <p class="eyebrow">ABOUT</p>
+              <p style="margin: 14px 0 0; font-size: clamp(20px, 2.1vw, 30px); font-weight: 500; line-height: 1.45">{{agency.description}}</p>
+            </div>
+            <div style="padding-top: 18px; border-top: 1px solid #1d0710">
+              <p class="eyebrow">MODELS</p>
+              <sc-if value="{{agencyHasModels}}" hint-placeholder-val="{{ true }}">
+                <p class="display" style="margin-top: 20px; font-size: clamp(88px, 11vw, 160px)">{{agency.models}}</p>
+                <p style="margin: 14px 0 0; color: #5d3a45">등록된 소속 모델 수</p>
+              </sc-if>
+              <sc-if value="{{agencyNoModels}}" hint-placeholder-val="{{ false }}">
+                <p style="margin: 14px 0 0; color: #5d3a45">아직 등록된 소속 모델이 없습니다.</p>
+              </sc-if>
+            </div>
+          </div>
+          <aside style="padding: 24px; background: #ffffff; border: 1px solid #1d0710; display: flex; flex-direction: column; gap: 20px; min-width: 0">
+            <h2 style="margin: 0; font-size: 20px">에이전시 정보</h2>
+            <dl style="margin: 0; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px 8px; font-size: 15px; line-height: 1.5">
+              <dt style="color: #5d3a45">주소</dt><dd style="margin: 0">{{agency.addressText}}</dd>
+              <dt style="color: #5d3a45">전문 분야</dt><dd style="margin: 0">{{agency.spec}}</dd>
+              <dt style="color: #5d3a45">이메일</dt><dd style="margin: 0; overflow-wrap: anywhere">{{agency.emailText}}</dd>
+              <dt style="color: #5d3a45">웹사이트</dt><dd style="margin: 0; overflow-wrap: anywhere"><a href="{{agency.website}}" target="_blank" rel="noopener noreferrer">{{agency.siteText}}</a></dd>
+            </dl>
+            <sc-if value="{{canApply}}" hint-placeholder-val="{{ true }}">
+              <button class="cta" onClick="{{openApply}}">이 에이전시에 지원하기 <span aria-hidden="true">→</span></button>
+            </sc-if>
+            <sc-if value="{{applyOpen}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 14px">
+                <label class="field">지원 메시지<textarea rows="4" value="{{message}}" onChange="{{onMessage}}" placeholder="활동 목표와 강점을 적어 주세요."></textarea></label>
+                <p style="margin: 0; color: #5d3a45; font-size: 13px; line-height: 1.6">프로토타입이므로 에이전시에 실제로 전송되지 않습니다.</p>
+                <button class="cta" onClick="{{submitApply}}">지원 흐름 체험하기 <span aria-hidden="true">→</span></button>
+                <button class="ghost" onClick="{{closeApply}}">취소</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{isApplied}}" hint-placeholder-val="{{ false }}">
+              <div role="status" style="padding: 16px; background: {{accent}}; color: #fbf1f3; border: 1px solid #1d0710; font-weight: 700">지원 완료 화면 예시입니다.</div>
+              <button class="ghost" onClick="{{goMy}}">지원 현황 보기</button>
+            </sc-if>
+          </aside>
+        </div>
+
+        <sc-if value="{{hasRelated}}" hint-placeholder-val="{{ true }}">
+          <h2 class="eyebrow" style="margin: clamp(56px, 7vw, 96px) 0 18px">같은 분야 에이전시</h2>
+          <div class="tiles">
+            <sc-for list="{{related}}" as="item" hint-placeholder-count="3">
+              <button class="tile" onClick="{{item.open}}">
+                <span class="tilemark" aria-hidden="true">{{item.mark}}</span>
+                <span class="tilebody">
+                  <span class="tilename">{{item.name}}</span>
+                  <span class="tilemeta">{{item.place}} · {{item.spec}}</span>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isMatch}}" hint-placeholder-val="{{ false }}">
+      <section class="wrap" style="padding-block: 24px clamp(64px, 8vw, 120px)">
+        <h1 class="display" style="font-size: clamp(68px, 13vw, 200px)">match</h1>
+        <div class="matchgrid" style="margin-top: 44px">
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+            <legend style="padding: 0; font-size: 18px; font-weight: 700; line-height: 1.5">관심 있는 활동을 모두 고르세요.</legend>
+            <p style="margin: 8px 0 20px; color: #5d3a45; font-size: 14px; line-height: 1.6">에이전시의 전문 분야와 소개 문구에서 일치하는 항목을 찾아 순위를 정합니다.</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <sc-for list="{{keyChips}}" as="item" hint-placeholder-count="8">
+                <button class="chip" aria-pressed="{{item.pressed}}" onClick="{{item.toggle}}" style="background: {{item.bg}}; color: {{item.fg}}">{{item.label}}</button>
+              </sc-for>
+            </div>
+          </fieldset>
+          <div aria-live="polite" style="min-width: 0">
+            <sc-if value="{{hasMatches}}" hint-placeholder-val="{{ true }}">
+              <ol style="list-style: none; margin: 0; padding: 0">
+                <sc-for list="{{matches}}" as="item" hint-placeholder-count="5">
+                  <li style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px 28px; align-items: center; padding-block: 22px; border-top: 1px solid #1d0710">
+                    <div style="display: flex; align-items: center; gap: 18px; min-width: 0">
+                      <span class="display" style="font-size: 72px; min-width: 56px">{{item.rank}}</span>
+                      <div style="min-width: 0">
+                        <h2 style="margin: 0; font-family: 'Gothic A1', sans-serif; font-size: 25px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1">{{item.name}}</h2>
+                        <p style="margin: 6px 0 0; color: #5d3a45; font-size: 14px">{{item.place}} · {{item.spec}}</p>
+                      </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 10px">
+                      <div style="display: flex; align-items: center; gap: 12px">
+                        <div style="flex: 1; height: 12px; background: #ffffff; border: 1px solid #1d0710"><div style="height: 100%; width: {{item.pct}}; background: {{accent}}"></div></div>
+                        <strong style="min-width: 58px; text-align: right; font-size: 14px">{{item.scoreText}}</strong>
+                      </div>
+                      <p style="margin: 0; color: #5d3a45; font-size: 14px; line-height: 1.5">{{item.why}}</p>
+                      <button class="ghost" onClick="{{item.open}}" style="align-self: flex-start">상세 보기</button>
+                    </div>
+                  </li>
+                </sc-for>
+              </ol>
+            </sc-if>
+            <sc-if value="{{noMatches}}" hint-placeholder-val="{{ false }}">
+              <p style="margin: 0; padding-block: 28px; border-top: 1px solid #1d0710; font-size: 18px; font-weight: 700">{{matchEmpty}}</p>
+            </sc-if>
+          </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isMy}}" hint-placeholder-val="{{ false }}">
+      <section class="wrap" style="padding-block: 24px clamp(64px, 8vw, 120px)">
+        <h1 class="display" style="font-size: clamp(68px, 13vw, 200px)">my page</h1>
+        <div class="split" style="margin-top: 44px">
+          <div style="display: flex; flex-direction: column; gap: 52px; min-width: 0">
+            <section aria-labelledby="my-info">
+              <h2 id="my-info" style="margin: 0 0 20px; font-size: 22px">내 프로필</h2>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px">
+                <label class="field">키 (cm)<input type="number" min="140" max="210" value="{{height}}" onChange="{{onHeight}}"></label>
+                <label class="field">모델 경력
+                  <select value="{{exp}}" onChange="{{onExp}}"><sc-for list="{{exps}}" as="o" hint-placeholder-count="3"><option value="{{o}}">{{o}}</option></sc-for></select>
+                </label>
+                <label class="field">대표 관심 활동
+                  <select value="{{dir}}" onChange="{{onDir}}"><sc-for list="{{keyLabels}}" as="o" hint-placeholder-count="4"><option value="{{o}}">{{o}}</option></sc-for></select>
+                </label>
+              </div>
+            </section>
+
+            <section aria-labelledby="my-port">
+              <h2 id="my-port" style="margin: 0 0 16px; font-size: 22px">포트폴리오 ({{portfolioCount}})</h2>
+              <sc-for list="{{portfolio}}" as="item" hint-placeholder-count="3">
+                <div class="rowline">
+                  <span style="display: flex; align-items: center; gap: 14px; min-width: 0">
+                    <span class="{{item.ph}}" style="width: 52px; height: 66px; flex: none"></span>
+                    <span style="font-weight: 500; overflow-wrap: anywhere">{{item.name}}</span>
+                  </span>
+                  <button class="danger" onClick="{{item.remove}}" aria-label="{{item.label}}">삭제</button>
+                </div>
+              </sc-for>
+              <sc-if value="{{noPortfolio}}" hint-placeholder-val="{{ false }}">
+                <p class="rowline" style="margin: 0; color: #5d3a45">등록된 포트폴리오가 없습니다.</p>
+              </sc-if>
+            </section>
+
+            <section aria-labelledby="my-apps">
+              <h2 id="my-apps" style="margin: 0 0 16px; font-size: 22px">지원 현황 ({{appliedCount}})</h2>
+              <sc-for list="{{appliedList}}" as="item" hint-placeholder-count="2">
+                <div class="rowline">
+                  <button class="navb" onClick="{{item.open}}" style="font-family: 'Gothic A1', sans-serif; font-size: 20px; font-weight: 600">{{item.name}}</button>
+                  <span style="padding: 6px 12px; background: {{accent}}; color: #fbf1f3; border: 1px solid #1d0710; font-size: 13px; font-weight: 700">검토 대기 예시</span>
+                </div>
+              </sc-for>
+              <sc-if value="{{noApplied}}" hint-placeholder-val="{{ true }}">
+                <div class="rowline">
+                  <span style="color: #5d3a45">아직 지원한 에이전시가 없습니다.</span>
+                  <button class="ghost" onClick="{{goMatch}}">추천 받기</button>
+                </div>
+              </sc-if>
+            </section>
+          </div>
+
+          <aside aria-label="프로필 사진" style="display: flex; flex-direction: column; gap: 14px">
+            <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{ true }}">
+              <div class="ph v1 crop" role="img" aria-label="내 프로필 사진" style="aspect-ratio: 4 / 5"><span class="phl">PROFILE PHOTO</span></div>
+              <sc-if value="{{photoIdle}}" hint-placeholder-val="{{ true }}">
+                <button class="danger" onClick="{{askPhoto}}">프로필 사진 삭제</button>
+              </sc-if>
+              <sc-if value="{{photoAsking}}" hint-placeholder-val="{{ false }}">
+                <p role="alert" style="margin: 0; font-weight: 700">프로필 사진을 삭제하시겠습니까?</p>
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+                  <button class="danger" onClick="{{deletePhoto}}">삭제</button>
+                  <button class="ghost" onClick="{{cancelPhoto}}">취소</button>
+                </div>
+              </sc-if>
+            </sc-if>
+            <sc-if value="{{noPhoto}}" hint-placeholder-val="{{ false }}">
+              <div style="aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center; padding: 24px; background: #ffffff; border: 1px dashed #1d0710; text-align: center; line-height: 1.6">프로필 사진이 삭제되었습니다.</div>
+              <button class="cta" onClick="{{restorePhoto}}">새 사진 업로드 <span aria-hidden="true">↑</span></button>
+            </sc-if>
+          </aside>
+        </div>
+      </section>
+    </sc-if>
+  </main>
+
+  <footer style="background: #1d0710; color: #fbf1f3; padding-block: 40px; border-top: 1px solid #3a3a37">
+    <div class="wrap" style="display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 20px">
+      <p class="display" style="font-size: clamp(48px, 7vw, 96px)">model find<span style="color: {{accent}}">.</span></p>
+      <p style="margin: 0; color: #f3cfd7; font-size: 14px; line-height: 1.6">에이전시 정보는 MODEL FIND DB 기준입니다.<br>프로필, 지원, 삭제 기능은 화면 체험용이며 실제로 저장되거나 전송되지 않습니다.</p>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#b90e36","options":["#b90e36","#FF4B1F","#2F5BFF","#F5E400"]},"$preview":{"width":1440,"height":1900}}'>
+const AGENCIES = [
+  { id: 13, name: '1ST MGT', address: '서울특별시 용산구 한남대로21길 18, 4층', spec: '패션 모델', website: 'https://1st-mgt.kr/', description: '국내외 패션 모델 매니지먼트', email: 'info@1st-mgt.com', models: 0 },
+  { id: 9, name: 'A.SSET', address: '', spec: '패션·아티스트 모델', website: 'https://assetseoul.com/', description: '서울 기반 모델 및 아티스트 매니지먼트', email: '', models: 0 },
+  { id: 7, name: 'Aile Company', address: '서울특별시 강남구 언주로130길 14, 4층', spec: '패션 모델', website: 'https://ailecompany.com/', description: '패션쇼, 매거진, 광고 캠페인 및 국내외 모델 매니지먼트', email: '', models: 0 },
+  { id: 8, name: 'AL Models', address: '서울특별시 강남구 논현로132길 15, 2층', spec: '패션 모델', website: 'https://almodele.com/', description: '국내외 패션 모델 및 국제 모델 매니지먼트', email: 'almodelbooker1@gmail.com', models: 0 },
+  { id: 1, name: 'ESteem Fashion', address: '서울특별시 종로구 인사동 9길 27', spec: '패션 모델', website: 'https://esteemgroup.com/esteem-fashion/', description: '국내외 패션 모델 매니지먼트 및 패션쇼, 매거진, 브랜드 캠페인 전문', email: 'esteem_info@esteemgroup.com', models: 5 },
+  { id: 12, name: 'Gost', address: '서울특별시 강남구 도산대로12길 25-1, 2층', spec: '패션·광고 모델', website: 'https://gostagency.com/', description: '모델, 배우, 인플루언서 및 아티스트 매니지먼트', email: 'gostmodel@gostagency.com', models: 14 },
+  { id: 14, name: 'JS AGENCY.KR', address: '서울특별시 성동구 성수일로 111, 201호', spec: '패션 모델', website: 'https://www.jsagency.kr/', description: '패션 모델 발굴 및 매니지먼트', email: 'jean@jsagency.kr', models: 0 },
+  { id: 15, name: 'kin', address: '서울특별시 강남구 도산대로30길 53, 2층', spec: '패션 모델', website: 'https://kinkorea.com/', description: '패션 분야 모델 매니지먼트', email: 'info@kinkorea.com', models: 0 },
+  { id: 2, name: 'KPLUS', address: '서울특별시 강남구 도산대로 332', spec: '패션 모델', website: 'https://www.kplusholdings.com/main/company', description: '패션 모델 매니지먼트 및 패션 모델 캐스팅 전문', email: 'models@kplusmail.com', models: 10 },
+  { id: 16, name: 'LEGACY AGENCY', address: '서울특별시 마포구 월드컵북로4길 24', spec: '패션·뷰티·광고 모델', website: 'https://legacyagencylegacy.com/', description: '남녀 패션, 뷰티 및 상업 광고 모델 매니지먼트', email: 'official@legacyagencylegacy.com', models: 0 },
+  { id: 11, name: 'M Directors', address: '서울특별시 광진구 아차산로295-12, 1층', spec: '하이패션 모델', website: 'https://modeldirectors.com/', description: '하이패션 및 글로벌 모델 매니지먼트', email: 'md_planning05@modeldirectors.com', models: 0 },
+  { id: 10, name: 'Morph MGMT', address: '서울특별시 용산구 장문로36, 이뎀하우스 101호', spec: '패션 모델', website: 'https://morphmgmt.com/', description: '국내외 모델 및 아티스트 매니지먼트', email: 'morph@morphmgmt.com', models: 0 },
+  { id: 3, name: 'PLATINUM MANAGEMENT', address: '서울특별시 강남구 논현로142길 17', spec: '패션·광고 모델', website: 'https://www.platinummgt.co.kr/', description: '국내외 패션 모델 매니지먼트 및 광고 모델 캐스팅 전문', email: 'official@platinummgt.co.kr', models: 0 },
+  { id: 17, name: 'THE MODELS', address: '서울특별시 강남구 논현로98길 7, 아라빌딩 B1', spec: '패션 모델·패션쇼 기획', website: 'http://www.themodels.co.kr', description: '국내외 패션쇼 기획, 연출 및 모델 매니지먼트', email: '', models: 0 }
+].map((a) => {
+  const district = (a.address.match(/\S+구(?=\s)/) || [''])[0];
+  return {
+    ...a, district,
+    place: district ? '서울 ' + district : '서울',
+    mark: a.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toLowerCase(),
+    modelText: a.models ? '소속 모델 ' + a.models + '명' : '소속 모델 미등록',
+    addressText: a.address || '미등록', emailText: a.email || '미등록',
+    siteText: a.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+  };
+});
+const KEYWORDS = [
+  { label: '패션쇼', words: ['패션쇼'] },
+  { label: '하이패션', words: ['하이패션'] },
+  { label: '해외 활동', words: ['국내외', '글로벌', '국제'] },
+  { label: '광고', words: ['광고', '캠페인'] },
+  { label: '매거진', words: ['매거진'] },
+  { label: '뷰티', words: ['뷰티'] },
+  { label: '캐스팅', words: ['캐스팅'] },
+  { label: '아티스트', words: ['아티스트'] }
+];
+const EXPS = ['신인 모델', '경력 1~3년', '경력 3년 이상'];
+const PH = ['ph', 'ph v1', 'ph v2'];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      screen: 'home', agencyId: 12, q: '', loc: '전체 지역', spec: '전체 분야',
+      height: 178, exp: '신인 모델', keys: ['패션쇼', '해외 활동'], applyOpen: false, message: '',
+      applied: [], hasPhoto: true, photoAsking: false,
+      portfolio: ['runway_look_01.jpg', 'editorial_02.png', 'comp_card.pdf']
+    };
+  }
+
+  go(screen, patch) {
+    this.setState({ screen, applyOpen: false, photoAsking: false, ...(patch || {}) });
+    // 새 화면이 그려진 뒤에 맨 위로 이동해야 높이 변화로 위치가 어긋나지 않음
+    setTimeout(() => {
+      const top = document.getElementById('top');
+      if (top) top.scrollIntoView();
+    }, 0);
+  }
+
+  decorate(a) {
+    return { ...a, open: () => this.go('detail', { agencyId: a.id, message: '' }) };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const field = (key) => (e) => this.setState({ [key]: e.target.value });
+    const agency = AGENCIES.find((a) => a.id === s.agencyId) || AGENCIES[0];
+    const keyword = s.q.trim().toLowerCase();
+    const results = AGENCIES.filter((a) =>
+      (!keyword || (a.name + a.description + a.spec + a.address).toLowerCase().includes(keyword)) &&
+      (s.loc === '전체 지역' || a.district === s.loc) &&
+      (s.spec === '전체 분야' || a.spec === s.spec)
+    ).map((a) => this.decorate(a));
+    const selected = KEYWORDS.filter((k) => s.keys.includes(k.label));
+    const matches = AGENCIES.map((a) => {
+      const text = a.spec + ' ' + a.description;
+      const hit = selected.filter((k) => k.words.some((w) => text.includes(w))).map((k) => k.label);
+      return { ...this.decorate(a), hit };
+    }).filter((a) => a.hit.length > 0)
+      .sort((a, b) => b.hit.length - a.hit.length || b.models - a.models || a.name.localeCompare(b.name))
+      .slice(0, 5)
+      .map((a, i) => ({
+        ...a, rank: i + 1, why: '일치 항목: ' + a.hit.join(', '),
+        scoreText: a.hit.length + ' / ' + selected.length,
+        pct: Math.round(a.hit.length / selected.length * 100) + '%'
+      }));
+    const applied = s.applied.includes(agency.id);
+    const related = AGENCIES.filter((a) => a.spec === agency.spec && a.id !== agency.id).slice(0, 3).map((a) => this.decorate(a));
+    const navItems = [['home', '홈'], ['list', '에이전시'], ['match', '매칭'], ['my', '마이페이지']];
+
+    return {
+      accent: this.props.accent ?? '#b90e36',
+      nav: navItems.map(([id, label]) => ({
+        label, go: () => this.go(id),
+        line: s.screen === id || (id === 'list' && s.screen === 'detail') ? '#1d0710' : 'transparent'
+      })),
+      isHome: s.screen === 'home', isList: s.screen === 'list', isDetail: s.screen === 'detail',
+      isMatch: s.screen === 'match', isMy: s.screen === 'my',
+      goHome: () => this.go('home'), goList: () => this.go('list'),
+      goMatch: () => this.go('match'), goMy: () => this.go('my'),
+      steps: [
+        { no: '01', title: '프로필 등록', body: '신체 정보, 경력, 프로필 사진과 포트폴리오를 등록합니다.' },
+        { no: '02', title: '에이전시 매칭', body: '관심 활동과 에이전시의 전문 분야를 비교해 추천합니다.' },
+        { no: '03', title: '온라인 지원', body: '마음에 드는 에이전시에 지원하고 진행 상태를 확인합니다.' }
+      ],
+      agencyTotal: AGENCIES.length,
+      indexList: AGENCIES.map((a, i) => ({ ...this.decorate(a), sep: i < AGENCIES.length - 1 ? '/' : '' })),
+      q: s.q, loc: s.loc, spec: s.spec, onQ: field('q'), onLoc: field('loc'), onSpec: field('spec'),
+      locs: ['전체 지역', ...new Set(AGENCIES.map((a) => a.district).filter(Boolean))],
+      specsAll: ['전체 분야', ...new Set(AGENCIES.map((a) => a.spec))],
+      results, resultCount: results.length, hasResults: results.length > 0, noResults: results.length === 0,
+      resetFilters: () => this.setState({ q: '', loc: '전체 지역', spec: '전체 분야' }),
+      agency, agencyHasModels: agency.models > 0, agencyNoModels: agency.models === 0,
+      related, hasRelated: related.length > 0,
+      canApply: !applied && !s.applyOpen, applyOpen: !applied && s.applyOpen, isApplied: applied,
+      message: s.message, onMessage: field('message'),
+      openApply: () => this.setState({ applyOpen: true }),
+      closeApply: () => this.setState({ applyOpen: false }),
+      submitApply: () => this.setState({ applied: [...s.applied, agency.id], applyOpen: false, message: '' }),
+      keyChips: KEYWORDS.map(({ label }) => {
+        const on = s.keys.includes(label);
+        return {
+          label, pressed: on ? 'true' : 'false',
+          bg: on ? '#1d0710' : 'transparent', fg: on ? '#fbf1f3' : '#1d0710',
+          toggle: () => this.setState({ keys: on ? s.keys.filter((k) => k !== label) : [...s.keys, label] })
+        };
+      }),
+      matches, hasMatches: matches.length > 0, noMatches: matches.length === 0,
+      matchEmpty: selected.length ? '선택한 활동과 일치하는 에이전시가 없습니다.' : '관심 있는 활동을 하나 이상 골라 주세요.',
+      height: s.height, exp: s.exp, exps: EXPS, onHeight: field('height'), onExp: field('exp'),
+      dir: s.keys[0] || KEYWORDS[0].label, keyLabels: KEYWORDS.map((k) => k.label),
+      onDir: (e) => this.setState({ keys: [e.target.value] }),
+      portfolio: s.portfolio.map((name, i) => ({
+        name, ph: PH[i % 3], label: name + ' 삭제',
+        remove: () => this.setState({ portfolio: s.portfolio.filter((f) => f !== name) })
+      })),
+      portfolioCount: s.portfolio.length, noPortfolio: s.portfolio.length === 0,
+      appliedList: s.applied.map((id) => this.decorate(AGENCIES.find((a) => a.id === id))),
+      appliedCount: s.applied.length, noApplied: s.applied.length === 0,
+      hasPhoto: s.hasPhoto, noPhoto: !s.hasPhoto,
+      photoIdle: !s.photoAsking, photoAsking: s.photoAsking,
+      askPhoto: () => this.setState({ photoAsking: true }),
+      cancelPhoto: () => this.setState({ photoAsking: false }),
+      deletePhoto: () => this.setState({ hasPhoto: false, photoAsking: false }),
+      restorePhoto: () => this.setState({ hasPhoto: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

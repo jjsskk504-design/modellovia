@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ t('title_login') }}{% endblock %}
+
+{% block content %}
+<section class="wrap narrow form-page">
+  <h1 class="display page-title">login</h1>
+
+  {% if error %}
+  <p class="msg error" role="alert">{{ error }}</p>
+  {% elif request.args.get('expired') %}
+  <p class="msg error" role="alert">{{ t('err_session_expired') }}</p>
+  {% endif %}
+
+  <form class="form-card" method="POST" action="{{ url_for('login') }}">
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <label class="field">{{ t('email') }}
+      <input type="email" name="email" required autocomplete="email" placeholder="{{ t('email_ph') }}">
+    </label>
+
+    <label class="field">{{ t('password') }}
+      <input type="password" name="password" required autocomplete="current-password" placeholder="{{ t('password_ph') }}">
+    </label>
+
+    <button class="cta full" type="submit">{{ t('login_btn') }} <span aria-hidden="true">→</span></button>
+
+    <p class="form-foot">
+      {{ t('no_account') }}
+      <a href="{{ url_for('register') }}">{{ t('go_register') }}</a>
+    </p>
+  </form>
+</section>
+{% endblock %}
