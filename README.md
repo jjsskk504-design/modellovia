@@ -13,6 +13,18 @@
 
 ---
 
+## 화면 미리보기
+
+| 홈 | 에이전시 목록 |
+|---|---|
+| ![홈 화면](docs/screenshots/home.png) | ![에이전시 목록](docs/screenshots/agencies.png) |
+| **에이전시 상세 (소속 모델, 지원 정보)** | **모델 (런웨이·캠페인 소식, 모델 검색)** |
+| ![에이전시 상세](docs/screenshots/agency_detail.png) | ![모델](docs/screenshots/models.png) |
+| **지원 방법 안내** | |
+| ![지원 방법 안내](docs/screenshots/how_to_apply.png) | |
+
+---
+
 ## 1. 빠른 실행 (Windows 기준, 약 10분)
 
 > 이미 Python과 MariaDB가 설치되어 있다면 **1-3 단계부터** 하시면 됩니다.
